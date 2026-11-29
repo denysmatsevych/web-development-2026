@@ -1,6 +1,12 @@
 # Plan: React ЛР-14 «Робота з HTTP-клієнтами (Axios/Fetch) та кешування даних (TanStack Query)»
 
-Status: proposed on 2026-11-29. Five decisions were settled with the
+Status: built on 2026-11-29 as proposed below, then redesigned the same day
+at the instructor's request: no measurements and no `MEASUREMENTS.md`; the
+blog and the cinema get three tabs (fetch, Axios, TanStack Query) with the
+same pages and different data hooks, and the four tasks build the cinema's
+tabs. [README.md](README.md) describes the lab as built and lists every
+change from this plan; where they differ, the README is right. Proposed on
+2026-11-29. Five decisions were settled with the
 instructor before the plan was written (see **Decisions**, 1–5): the cinema
 from ЛР-13 continues, its data comes from an educational server built on
 Mock Service Worker in the browser, students write the API client twice
