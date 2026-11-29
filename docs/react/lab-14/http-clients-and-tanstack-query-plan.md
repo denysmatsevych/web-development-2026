@@ -180,14 +180,19 @@ things change in the starter (decision 7):
   day, and it settles the day before anything uses it, so `/schedule` and
   `/schedule?day=2026-12-08` are one query with one key, and the header's
   link can be either.
-- **A second viewer account,** so the per-user cache can be tested and
-  tried: `glyadach@kino.test` («Глядач») and `kinoman@kino.test`
-  («Кіноман»), one password, in the starter's README. The accounts live
-  only on the server (`server/data/`). Instead of ЛР-13's timer,
-  `signIn()` in `session.js` sends `POST /api/login` with a plain `fetch`
-  (the module is given and comes before the student's client), and the
-  server answers with the user and a token (`demo.` plus the email in
-  base64); a comment in the handler says a real server signs it.
+- **Two accounts, signed in through the server,** so the per-user cache
+  can be tested and tried: `glyadach@kino.test` («Глядач») and
+  `kinoman@kino.test` («Кіноман»), one password, in the starter's README.
+  The accounts live only on the server (`server/data/`). Instead of
+  ЛР-13's timer, `signIn()` in `session.js` sends `POST /api/login` with a
+  plain `fetch` (the module is given and comes before the student's
+  client), and the server answers with the user and a token (`demo.` plus
+  the email in base64); a comment in the handler says a real server signs
+  it. `signIn()` stays at the blog's level: it checks `ok` and throws the
+  server's message, and nothing more, because a status, a missing server
+  or a cancellation is what §4.4 asks students to handle (the rename test
+  covers `session.js` too, decision 23). That is enough because the
+  panel's «Наступні запити» doesn't touch `/api/login`.
   `session.js` keeps the user and the token together under a new key,
   `kino-session`, and `getToken()` reads the token there. ЛР-13 ran at the
   same `localhost:5173`: a tab that still holds ЛР-13's `kino-user`, which
@@ -199,10 +204,10 @@ things change in the starter (decision 7):
 A fake HTTP API, given in `server/` at the lab's root, outside `src/`,
 written with Mock Service Worker 3 (decision 2). In the browser, MSW
 registers a service worker (`/mockServiceWorker.js`, served by MSW's
-Vite plugin, see **The worker file** below) that intercepts
-the page's requests to `/api/*` and answers them from the handlers, so the
-requests show in the Network tab, `fetch` and Axios both work, and the
-deployed site on Vercel has data. In Vitest, `msw/node` runs the same
+Vite plugin, see **The worker file** below) that intercepts the page's
+requests to `/api/*` and answers them from the handlers, so the requests
+show in the Network tab, `fetch` and Axios both work, and the deployed
+site on Vercel has data. In Vitest, `msw/node` runs the same
 handlers. Students don't change `server/`, as they don't change `tests/`.
 
 | Request | Answer | Who |
@@ -224,11 +229,16 @@ clears storage, as in ЛР-13). Its key is `kino-server-bookings`, not
 
 **«Навчальний сервер» panel.** A given `<details>` at the bottom of every
 page (`src/app/ServerPanel.jsx`, kept in `localStorage`) switches three
-things, so students can see the states tests check:
+things, so students can see the states tests check. The settings outlast
+a reload, so the panel's `<summary>` names every switch that isn't at its
+default («Навчальний сервер: помилка 500»): a switch left on would
+otherwise change table 1's rows and the next day's site without a sign.
 
 - «Затримка»: звичайна (0,1–0,4 с) або нерівна (0,5–3 с, so responses come
   back in another order);
-- «Наступні запити»: успішні, помилка 500 або сервер недоступний;
+- «Наступні запити»: успішні, помилка 500 або сервер недоступний, for
+  every request except `POST /api/login` (the switch is for the data the
+  tasks load; see the accounts above);
 - «Наступне бронювання»: успішне або «помилка 409: місця вже зайняті»
   (the server marks the chosen seats as taken by another viewer and
   answers 409), named like the second switch's «помилка 500».
@@ -267,10 +277,9 @@ that saves nothing: a mutation that creates a post, invalidates
 `['posts']` and goes to the new post would be the booking with other names
 (a `POST`, an invalidation, a navigation), which the rename test rules
 out; the comment form invalidates one key and stays on the page. The
-handout prints
-its code part by part and explains each part in full sentences; students
-run it, try the probes and read on. Nothing in it is graded or committed
-(as in ЛР-13).
+handout prints its code part by part and explains each part in full
+sentences; students run it, try the probes and read on. Nothing in it is
+graded or committed (as in ЛР-13).
 
 The parts, each where the blog first needs it:
 
@@ -342,8 +351,11 @@ Then a table for the defence:
 with the cinema's names gives `useQuery`'s and `useMutation`'s API, which
 the walkthrough is for. It doesn't give the client's contract beyond the
 `ok` check, the retry policy, the key table's prefixes, the per-user
-tickets, what to invalidate after a booking or the 409. To check at build
-time on the written blog, with its result in `solution/README.md`.
+tickets, what to invalidate after a booking or the 409. The same holds
+for the cinema's given `signIn()` in `session.js`: a `fetch` with an `ok`
+check and the server's message, no status, no missing server, no
+cancellation. To check at build time on the written blog and
+`session.js`, with its result in `solution/README.md`.
 
 ## The tasks
 
@@ -491,7 +503,8 @@ After the task:
    rule can't check: the tickets' query function uses no variable, because
    the client reads the token itself, so the rule accepts `['tickets']`.
    The email is in that key because the answer depends on who is signed
-   in (decision 12), and only the ninth test catches a key without it.
+   in (decision 12). The ninth test fails `['tickets']` unless «Вийти»
+   removes the tickets from the cache, the alternative decision 12 allows.
 4. **The pages.** In `MoviesPage`, `MoviePage`, `SchedulePage`,
    `BookingPage` (the session only; the booking stays for §4.7) and
    `TicketsPage`, `useFetch(…)` becomes `useQuery(…)`, with the given
@@ -575,8 +588,8 @@ seat map as the server has it now.
 The first clicks twice and counts only `POST /api/bookings`: from step 3
 on, the invalidation refetches the seat map on the screen and «Мої квитки»
 asks for the tickets, so a count of every request would fail it after
-step 3. The second and third open the page they check
-before booking, so they fail without the invalidation once §4.6 caches.
+step 3. The second and third open the page they check before booking, so
+they fail without the invalidation once §4.6 caches.
 The fourth marks the seat as taken between the page's load and the click
 (a test helper writes to the server's storage).
 
@@ -597,8 +610,10 @@ columns, «Стартовий проєкт» (§4.4, step 1) and «Після §
 
 **Table 2, «Файли збірки»** (§4.8): `npm run build` with `client.js`
 exporting `fetchClient`, then `axiosClient`; for each, the main `.js`
-file's size and gzip size, leaving out the server's file (its name starts
-with `browser`). Under it, «Що вирішити»: which client the cinema keeps,
+file's size and gzip size. The build prints two other `.js` files to leave
+out: the server's (its name starts with `browser`) and
+`mockServiceWorker.js`, the worker the plugin writes next to `index.html`.
+Under it, «Що вирішити»: which client the cinema keeps,
 and one or two sentences why. The handout asks the question and doesn't
 answer it; either choice passes.
 
@@ -620,6 +635,9 @@ The answers on the prototype are in `solution/README.md`.
   `onUnhandledRequest`), handlers reset after each test. Requests are
   counted through `server.events.on('request:start')`, because a logging
   handler misses the requests a `server.use()` override answers (checked).
+  Every test counts by method and path, never all requests: a test that
+  signs in through the form sends `POST /api/login` first, and the first
+  booking test counts only `POST /api/bookings` (§4.7).
 - **Signed-in tests** use ЛР-13's `signInAs()`, which now writes the user
   and the token under `kino-session`; `signInWithForm()` signs in through
   `POST /api/login` on the test server.
@@ -846,7 +864,11 @@ which one (one paragraph on MSW, pointing to §4.3).
   commit `docs: measure the requests and choose the client`; `git push`;
   a new Vercel project `react-lab-14` with Root Directory `lab-14`; open
   «Розклад» on the deployed site, sign in, book, open «Мої квитки». The
-  history is the starter's commit plus five.
+  history is the starter's commit plus five. Before the Vercel project, one
+  paragraph on the starter's `vercel.json`: it differs from the one written
+  in ЛР-13 §4.8, because its rewrite skips addresses under `/api/`, so a
+  request the service worker misses gets Vercel's 404 instead of
+  `index.html`; students leave it as it is (decision 27).
 
 ### §5. Вимоги до звіту
 
@@ -907,7 +929,8 @@ readings, asking to explain or compare rather than to recall:
 - **«Навчальний сервер і тести»:** what MSW does in the browser and in
   Vitest; why the Network tab shows its requests; why a real app turns it
   off in production; why each test gets a new `QueryClient` and no retry
-  delay; how a test counts requests; why the client tests run twice; how a
+  delay; how a test counts requests; why the client tests run twice; why
+  the starter's `vercel.json` doesn't send `/api/…` to `index.html`; how a
   React Router loader would change where the cinema loads its data.
 
 The handout's §6 will be the full list; the answers go in
@@ -971,9 +994,9 @@ prototype is in `solution/prototype/`; its results are in
   22.12 or newer).
 - **MSW 3 in Vitest's jsdom** intercepts both clients with relative
   addresses (`/api/...`): `fetch` and Axios (whose default adapter list
-  starts with XHR, which jsdom provides). MSW 3's subpath imports (`msw/http`, `msw/utils/delay`) and
-  `onUnhandledFrame` work; `delay()` waits 5 ms in Node and 100–400 ms in a
-  browser (msw's source).
+  starts with XHR, which jsdom provides). MSW 3's subpath imports
+  (`msw/http`, `msw/utils/delay`) and `onUnhandledFrame` work; `delay()`
+  waits 5 ms in Node and 100–400 ms in a browser (msw's source).
 - **The client contract** (decision 8) passes on a `fetch` and an Axios
   implementation, 7 tests each: JSON, POST body, `Authorization` only when
   signed in, 404 with the server's message, 500 without JSON, a missing
@@ -1029,7 +1052,9 @@ prototype is in `solution/prototype/`; its results are in
   `worker.start()` reloads a page the worker doesn't control, so the
   check sees a second reload of its own, which is expected;
 - the panel's three switches in the browser, including the race with
-  «нерівна» delay, which is random and may need several tries;
+  «нерівна» delay, which is random and may need several tries; the
+  `<summary>` naming a switch left on after a reload; signing in while
+  «Наступні запити» is at «сервер недоступний»;
 - the Devtools' panel in the screenshot at 1280 px without horizontal
   scroll; no horizontal scroll at 390 px on «Розклад» with the panel open;
 - the naive `useFetch` lints clean under React Hooks 7;
@@ -1104,7 +1129,8 @@ prototype is in `solution/prototype/`; its results are in
     file of its own and table 2 leaves it out.
 23. **The blog's rename test:** its code with the cinema's names gives the
     API of `useQuery` and `useMutation`, not decisions 8 and 10–14; checked
-    when the blog is written.
+    when the blog is written. It covers the cinema's given `signIn()` too,
+    which stays at the blog's level of `fetch`.
 24. **Versions in caret ranges,** as in ЛР-13 (`axios ^1.21.1`,
     `msw ^3.0.8`, the TanStack packages `^5.108.4`); the workspace's
     committed `package-lock.json` pins them, and the defence asks what it
