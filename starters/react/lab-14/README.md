@@ -103,6 +103,8 @@ Service Worker (MSW) у браузері. Вона реєструє Service Work
 - `npm test`: тести в режимі спостереження, вони перезапускаються після
   кожного збереження файлу; `q` — вихід
 - `npm test -- tests/client`: лише тести цього файлу
+- `npm test -- tests/effect -t fetchClient`: лише тести файлу, у назві яких
+  чи в назві їхньої групи є `fetchClient`
 - `npm test -- --run`: усі тести один раз
 - `npm run lint`: ESLint
 - `npm run format:check`: перевірка форматування Prettier

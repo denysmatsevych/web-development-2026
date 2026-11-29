@@ -21,7 +21,7 @@ export default defineConfig([
     },
   },
   // Правила TanStack Query: ключ запиту містить усе, від чого залежить
-  // функція запиту; QueryClient не створюється в компоненті.
+  // функція запиту; new QueryClient() не викликається в компоненті.
   ...pluginQuery.configs['flat/recommended'],
   eslintConfigPrettier,
 ])

@@ -59,7 +59,7 @@ test('помилка сервера показує повідомлення, а 
   ).toBeInTheDocument()
 })
 
-test('помилку 404 сайт не повторює, а помилку 500 повторює', async () => {
+test('помилку 404 сайт не повторює, а помилку 500 повторює двічі', async () => {
   const notFound = renderApp('/movies/nope', { tab: 'query' })
   await screen.findByRole('heading', { level: 1, name: 'Фільм не знайдено' })
   await settle()
@@ -72,10 +72,11 @@ test('помилку 404 сайт не повторює, а помилку 500 �
   server.use(http.get('/api/movies/zemlia', serverError))
   renderApp('/movies/zemlia', { tab: 'query' })
   await screen.findByText('Внутрішня помилка сервера')
+  await settle()
   expect(
     countRequests('GET', '/api/movies/zemlia'),
-    'запитів GET /api/movies/zemlia',
-  ).toBeGreaterThan(1)
+    'запитів GET /api/movies/zemlia: перша спроба й дві повторні',
+  ).toBe(3)
 })
 
 test('після швидкого перемикання днів «Розклад» показує сеанси останнього обраного дня', async () => {
