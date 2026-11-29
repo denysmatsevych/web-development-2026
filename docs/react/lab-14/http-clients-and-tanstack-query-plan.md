@@ -112,7 +112,7 @@ the handout links the new ones. None of these pages is in Ukrainian.
 
 | Page | Date | Use |
 | --- | --- | --- |
-| TanStack Query: [Important Defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults) | 5.108.4 | before class. «Query instances via `useQuery` or `useInfiniteQuery` by default consider cached data as stale»; the three refetch triggers (mount, window refocus, reconnect); «By default, "inactive" queries are garbage collected after 5 minutes»; «Queries that fail are silently retried 3 times, with exponential backoff delay» (§4.3, §4.6) |
+| TanStack Query: [Important Defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults) | 5.108.4 | before class. «Query instances via `useQuery` or `useInfiniteQuery` by default consider cached data as stale»; the three refetch triggers (mount, window refocus, reconnect; in v5 "refocus" is the tab becoming visible again, the `visibilitychange` event, which query-core 5.108.4's `focusManager` listens for alone); «By default, "inactive" queries are garbage collected after 5 minutes»; «Queries that fail are silently retried 3 times, with exponential backoff delay» (§4.3, §4.6) |
 | TanStack Query: [Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys) | 5.108.4 | «As long as the query key is serializable using `JSON.stringify`, and unique to the query's data, you can use it!»; «If your query function depends on a variable, include it in your query key»; object key order doesn't matter, array order does (§4.3, §4.6) |
 | TanStack Query: [Query Functions](https://tanstack.com/query/latest/docs/framework/react/guides/query-functions) | 5.108.4 | «some utilities like `fetch` do not throw errors by default. If that's the case, you'll need to throw them on your own.» — why the client throws (§4.3, §4.4) |
 | TanStack Query: [Query Retries](https://tanstack.com/query/latest/docs/framework/react/guides/query-retries) | 5.108.4 | «Setting `retry = (failureCount, error) => ...` allows for custom logic based on why the request failed»; the default delay doubles from 1000 ms up to 30 s (§4.6) |
@@ -174,18 +174,32 @@ things change in the starter (decision 7):
 - **«Розклад» shows one day at a time,** with the three days as links that
   set `?day=` in the address (the page reads it with `useSearchParams`),
   and each session shows its free seats («Вільних місць: 23»). The day
-  links are where the race shows (§4.4's measurement, §4.6's test).
+  links are where the race shows (§4.4's measurement, §4.6's test). The
+  three days are a given list next to the page (`days.js`). Without
+  `?day=`, or with a day that isn't in the list, the page shows the first
+  day, and it settles the day before anything uses it, so `/schedule` and
+  `/schedule?day=2026-12-08` are one query with one key, and the header's
+  link can be either.
 - **A second viewer account,** so the per-user cache can be tested and
   tried: `glyadach@kino.test` («Глядач») and `kinoman@kino.test`
-  («Кіноман»), one password, in the starter's README. A signed-in user gets
-  a token (`demo.` plus the email in base64); a comment in `session.js`
-  says a real server issues and signs it.
+  («Кіноман»), one password, in the starter's README. The accounts live
+  only on the server (`server/data/`). Instead of ЛР-13's timer,
+  `signIn()` in `session.js` sends `POST /api/login` with a plain `fetch`
+  (the module is given and comes before the student's client), and the
+  server answers with the user and a token (`demo.` plus the email in
+  base64); a comment in the handler says a real server signs it.
+  `session.js` keeps the user and the token together under a new key,
+  `kino-session`, and `getToken()` reads the token there. ЛР-13 ran at the
+  same `localhost:5173`: a tab that still holds ЛР-13's `kino-user`, which
+  has no token, would otherwise count as signed in and get 401 from
+  `/api/tickets`.
 
 ### The educational server
 
 A fake HTTP API, given in `server/` at the lab's root, outside `src/`,
 written with Mock Service Worker 3 (decision 2). In the browser, MSW
-registers a service worker (`public/mockServiceWorker.js`) that intercepts
+registers a service worker (`/mockServiceWorker.js`, served by MSW's
+Vite plugin, see **The worker file** below) that intercepts
 the page's requests to `/api/*` and answers them from the handlers, so the
 requests show in the Network tab, `fetch` and Axios both work, and the
 deployed site on Vercel has data. In Vitest, `msw/node` runs the same
@@ -199,11 +213,14 @@ handlers. Students don't change `server/`, as they don't change `tests/`.
 | `GET /api/sessions/:sessionId` | a session with its hall's size and `taken` seats; 404 | everyone |
 | `GET /api/tickets` | the user's tickets with the film, time and hall | signed in; 401 for a guest |
 | `POST /api/bookings` `{ sessionId, seats }` | 201 with the new tickets; 409 `{ message: 'Місце вже зайняте', seats }`; 400 for no seats; 401 | signed in |
+| `POST /api/login` `{ email, password }` | `{ user, token }`; 401 `{ message: 'Невірна пошта або пароль' }` | everyone |
 
 Each answer waits for MSW's `delay()`: 100–400 ms in the browser, 5 ms in
 Node (checked in msw 3.0.8's source). The server keeps its bookings in
 `localStorage`, so a reload keeps them and tests start empty (`setup.js`
-clears storage, as in ЛР-13).
+clears storage, as in ЛР-13). Its key is `kino-server-bookings`, not
+ЛР-13's `kino-tickets`: ЛР-13's tickets, left on the same
+`localhost:5173`, have another shape and would otherwise be read here.
 
 **«Навчальний сервер» panel.** A given `<details>` at the bottom of every
 page (`src/app/ServerPanel.jsx`, kept in `localStorage`) switches three
@@ -212,8 +229,9 @@ things, so students can see the states tests check:
 - «Затримка»: звичайна (0,1–0,4 с) або нерівна (0,5–3 с, so responses come
   back in another order);
 - «Наступні запити»: успішні, помилка 500 або сервер недоступний;
-- «Наступне бронювання»: успішне або «хтось зайняв ці місця» (the server
-  marks the chosen seats as taken by another viewer and answers 409).
+- «Наступне бронювання»: успішне або «помилка 409: місця вже зайняті»
+  (the server marks the chosen seats as taken by another viewer and
+  answers 409), named like the second switch's «помилка 500».
 
 **In the build.** `main.jsx` starts the server before the first render,
 through a dynamic `import()` of `server/browser.js`, so the server is a
@@ -224,12 +242,32 @@ MSW's docs say, and this lab enables it everywhere because it has no other
 server. React Query Devtools drop out of the production build on their
 own.
 
+**The worker file.** `vite.config.js` adds MSW's Vite plugin as
+`msw({ mode: 'worker-only' })` from `msw/vite`. In msw 3.0.8's source the
+plugin serves `/mockServiceWorker.js` from the installed package in
+development (`configureServer`, so under `npm run example` too) and writes
+it into `dist/` in a build (`generateBundle`, which respects `base`);
+`worker-only` turns off the plugin's own setup, so `setupWorker` in
+`server/browser.js` stays as it is. So neither the app nor the blog has a
+copy in `public/`. A copy made by `msw init` would stay at 3.0.8 while
+`^3.0.8` installs a later 3.0.x, because MSW 3 has no `postinstall` that
+refreshes it, and MSW then warns «The currently registered Service Worker
+has been generated by a different version of MSW». The plugin is read, not
+yet run (see **Verification**).
+
 ## The walkthrough: «Блог» із сервером (§4.3)
 
 ЛР-13's blog, in the starter's `example/` (`npm run example`), with its
-posts and comments now on a small server of its own (`example/server.js`,
-the same MSW setup, and the same panel). Its routes, middleware and lazy
-page stay as in ЛР-13, so nothing about routing is new. The handout prints
+posts now on a small server of its own (`example/server.js`, the same MSW
+setup, and the same panel), and two things ЛР-13's blog doesn't have:
+comments under each post, and a second post page at
+`/effect/posts/:postId`. Its routes, middleware and lazy page stay as in
+ЛР-13, so nothing about routing is new. «Нова публікація» stays a form
+that saves nothing: a mutation that creates a post, invalidates
+`['posts']` and goes to the new post would be the booking with other names
+(a `POST`, an invalidation, a navigation), which the rename test rules
+out; the comment form invalidates one key and stays on the page. The
+handout prints
 its code part by part and explains each part in full sentences; students
 run it, try the probes and read on. Nothing in it is graded or committed
 (as in ЛР-13).
@@ -258,13 +296,18 @@ The parts, each where the blog first needs it:
 
 **The probes.** Each is a visit or a change, with what to look at:
 
-- open `/effect/posts/1` with the Network tab's Fetch/XHR filter: two
-  requests for one post (the handout says why: `<StrictMode>` in
-  development); open `/posts/1`: one;
-- on `/effect/posts/1`, go to the list and back: «Завантаження…» and a new
-  request; on `/posts/1`: the post at once, and the Devtools show it stale,
-  then fresh after a `staleTime` of a minute is added to the post's query;
-- switch to another window and back: a stale query refetches (Network);
+- open `/effect/posts/client-routing` (ЛР-13's posts have slugs for ids)
+  with the Network tab's Fetch/XHR filter: two requests for one post (the
+  handout says why: `<StrictMode>` in development); open
+  `/posts/client-routing`: one;
+- on `/effect/posts/client-routing`, go to the list and back:
+  «Завантаження…» and a new request; on `/posts/client-routing`: the post
+  at once, and the Devtools show it stale, then fresh after a `staleTime`
+  of a minute is added to the post's query;
+- switch to another browser tab and back: a stale query refetches
+  (Network). The handout says "tab", not "window": TanStack Query 5 listens
+  only for `visibilitychange`, and switching to another program's window
+  often leaves the page visible;
 - with «Наступні запити: помилка 500», open a post: the requests the
   default retries send before the error (the docs say how many);
 - remove `onSuccess` from the comment form and add a comment: it shows
@@ -292,7 +335,7 @@ Then a table for the defence:
 | `staleTime` | one, added in a probe | per kind of data, from the site's requirements |
 | Retries | the default, seen once | a policy by status |
 | Errors | `error.message` | 404 → «… не знайдено», other errors → a message with «Спробувати ще» |
-| `useMutation` | one invalidated key | pending state, two prefixes invalidated, a 409 that refreshes the seat map, a navigation |
+| `useMutation` | one invalidated key | pending state, two prefixes invalidated, a 409 that refreshes the session data, a navigation |
 | Measurements | the probes | two tables |
 
 **The rename test** (decision 23, after ЛР-12's rule): the blog's code
@@ -444,7 +487,11 @@ After the task:
    The rule above the table: keys go from the most general to the most
    specific, so every key that holds session data starts with
    `'sessions'`. ESLint's `exhaustive-deps` rule fails a key without a
-   variable its query function uses.
+   variable its query function uses. The handout names the one key the
+   rule can't check: the tickets' query function uses no variable, because
+   the client reads the token itself, so the rule accepts `['tickets']`.
+   The email is in that key because the answer depends on who is signed
+   in (decision 12), and only the ninth test catches a key without it.
 4. **The pages.** In `MoviesPage`, `MoviePage`, `SchedulePage`,
    `BookingPage` (the session only; the booking stays for §4.7) and
    `TicketsPage`, `useFetch(…)` becomes `useQuery(…)`, with the given
@@ -505,23 +552,30 @@ seat map as the server has it now.
    does to a query that is shown (refetched now) and to one that isn't
    (refetched when it is shown next). 3 of 4 pass.
 4. **A seat taken in the meantime.** `onError` with status 409 clears the
-   chosen seats and invalidates this session's key; any error's message
+   chosen seats and invalidates the `['sessions']` prefix, as after a
+   success: a 409 means another viewer booked, so the free seats on
+   «Розклад» and on the film page are out of date too, not only the seat
+   map. Only the seat map is on the screen, so it is the one refetched now;
+   the others are refetched when they are shown next. Any error's message
    shows in the line under the seat map. Крок завершено, коли
    `npm test -- --run` shows every test passing.
 
-**Перевірка в браузері:** with «Наступне бронювання: хтось зайняв ці
-місця», choose two seats and book.
+**Перевірка в браузері:** with «Наступне бронювання» set to «помилка 409:
+місця вже зайняті», choose two seats and book.
 
 **Tests** (`tests/booking.test.jsx`, 4):
 
 - поки бронювання триває, кнопка вимкнена й показує «Бронюємо…», а сервер
-  отримує один запит;
+  отримує один запит на бронювання;
 - після бронювання «Мої квитки» показують нові квитки;
 - після бронювання «Розклад» показує менше вільних місць;
 - якщо обране місце вже зайняте, сторінка показує «Місце вже зайняте» й
   оновлену карту залу.
 
-The first clicks twice. The second and third open the page they check
+The first clicks twice and counts only `POST /api/bookings`: from step 3
+on, the invalidation refetches the seat map on the screen and «Мої квитки»
+asks for the tickets, so a count of every request would fail it after
+step 3. The second and third open the page they check
 before booking, so they fail without the invalidation once §4.6 caches.
 The fourth marks the seat as taken between the page's load and the click
 (a test helper writes to the server's storage).
@@ -566,7 +620,9 @@ The answers on the prototype are in `solution/README.md`.
   `onUnhandledRequest`), handlers reset after each test. Requests are
   counted through `server.events.on('request:start')`, because a logging
   handler misses the requests a `server.use()` override answers (checked).
-- **Signed-in tests** use ЛР-13's `signInAs()`, now with a token.
+- **Signed-in tests** use ЛР-13's `signInAs()`, which now writes the user
+  and the token under `kino-session`; `signInWithForm()` signs in through
+  `POST /api/login` on the test server.
 - **ЛР-13's 20 tests stay** (decision 17), changed only to wait for data
   that now arrives asynchronously (`findBy…`). They pass on the starter and
   must keep passing; they live in `tests/routing/`.
@@ -574,7 +630,8 @@ The answers on the prototype are in `solution/README.md`.
   that meets the requirements passes), the retry count for a 500 beyond
   "at least one retry", `gcTime`, the Devtools and `App.jsx`'s provider (the
   helper has its own; the browser shows both), which client `client.js`
-  exports, the blog.
+  exports, the free seats on «Розклад» after a 409 (the fourth booking
+  test checks the seat map), the blog.
 
 Counts on the starter, to confirm at build time: `tests/client` 0 of 14,
 `tests/queries` 3 of 9, `tests/booking` 2 of 4, `tests/routing` 20 of 20.
@@ -584,15 +641,19 @@ After §4.4 7 of 14; after §4.5 14 of 14; after §4.6 `queries` 9 of 9 and
 ## ESLint in this lab
 
 The starter's config adds `@tanstack/eslint-plugin-query`'s
-`flat/recommended` to ЛР-13's (decision 20). Checked on the prototype: a
-query function that uses `day` under `queryKey: ['sessions']` fails with
-«The following dependencies are missing in your queryKey: day», and a
-`new QueryClient()` inside a component fails `stable-query-client`.
-`public/mockServiceWorker.js` goes into `globalIgnores`: ESLint warns
-«Unused eslint-disable directive» on it, and `npm run lint` must be free of
-warnings (Prettier passes it). To check at build time: the starter and the
-reference lint clean, and the naive `useFetch` passes React Hooks 7's
-`set-state-in-effect` (it only sets state in the promise's callback).
+`flat/recommended` to ЛР-13's (decision 20), with the plugin in
+`devDependencies`. Checked on the prototype: a query function that uses
+`day` under `queryKey: ['sessions']` fails with «The following
+dependencies are missing in your queryKey: day», and a `new QueryClient()`
+inside a component fails `stable-query-client`. On the prototype, a copied
+`public/mockServiceWorker.js` made ESLint warn «Unused eslint-disable
+directive», and `npm run lint` must be free of warnings. The starter has
+no copy (the worker comes from `msw/vite`, see **The worker file**), so it
+needs no ignore; if the plugin fails at build time and the copy comes
+back, the copy goes into `globalIgnores`. To check at build time: the
+starter and the reference lint clean, and the naive `useFetch` passes
+React Hooks 7's `set-state-in-effect` (it only sets state in the promise's
+callback).
 
 ## Design principles
 
@@ -636,50 +697,61 @@ These are estimates; the timed dry run decides. Counting lines written by
 hand on the prototype's pattern: about 35 for the `fetch` client, 25 for
 Axios, 10 for the defaults and the provider, 40 for `queries.js`, 30 for
 the pages and 20 for the mutation, about 160 in all, near ЛР-12's 175 and
-above ЛР-13's 90. The API is new, so the estimate is tight. If the lab
-takes longer than 73 minutes, the cuts, in order:
+above ЛР-13's 90. The API is new, so the estimate is tight. §4.8 is the
+tightest row: ЛР-13's §4.8 took 6 minutes for the checks, `vercel.json`
+and the Vercel project, and this one adds table 1's five situations again
+(row 5 waits for the retries), two builds with an edit between them,
+«Що вирішити» and a booking on the deployed site. If the lab takes longer
+than 73 minutes, the cuts, in order:
 
-1. give the Axios client's instance and request interceptor; students
+1. table 1's second column with rows 1, 2 and 5 only: after §4.7, row 3
+   is what §4.6's race test checks and row 4 what its 404 test checks;
+2. give the Axios client's instance and request interceptor; students
    write the response interceptor and the methods;
-2. table 2 with one build: the Axios size is given in the handout;
-3. give `queries.js` with the first two query functions;
-4. move §4.3's `useEffect` page to the defence's reading;
-5. give the 409 branch of `onError`.
+3. table 2 with one build: the Axios size is given in the handout;
+4. give `queries.js` with the first two query functions;
+5. move §4.3's `useEffect` page to the defence's reading;
+6. give the 409 branch of `onError`.
 
 ## Starter: `starters/react/lab-14/` → `/uk/react/starters/lab-14.zip`
 
 Packed like ЛР-13's: `python docs/web/build-pack.py starters/react/lab-14`
 after the starter is committed. It starts as ЛР-13's starter with
-`solution/stages/4.4-routes` … `4.7-lazy` copied over it and `vercel.json`
-added, then changes as below.
+`../lab-13/solution/stages/4.4-routes` … `4.7-lazy` copied over it and the
+`vercel.json` that ЛР-13's §4.8 has students write, then changes as below.
 
 ```text
 starters/react/lab-14/
-├── .gitignore, .prettierrc.json, jsconfig.json, vercel.json    ЛР-13's
-├── eslint.config.js       ЛР-13's + @tanstack/eslint-plugin-query, ignores the worker
-├── vite.config.js         ЛР-13's
+├── .gitignore, .prettierrc.json, jsconfig.json    ЛР-13's
+├── vercel.json            ЛР-13's §4.8, with the rewrite's source skipping api/
+├── eslint.config.js       ЛР-13's + @tanstack/eslint-plugin-query
+├── vite.config.js         ЛР-13's + msw({ mode: 'worker-only' }) from msw/vite
 ├── index.html             lang="uk", <title>ЛР-14. Кінотеатр</title>
 ├── package.json           "name": "lab-14"; + @tanstack/react-query ^5.108.4,
 │                          @tanstack/react-query-devtools ^5.108.4, axios ^1.21.1,
-│                          msw ^3.0.8; "example" as in ЛР-13
+│                          msw ^3.0.8; devDependencies + @tanstack/eslint-plugin-query
+│                          ^5.108.4; "example" as in ЛР-13
 ├── README.md              the app, two accounts, the server and its panel, the blog,
 │                          «Що вже є», the commands
 ├── MEASUREMENTS.md        two empty tables and «Що вирішити»
-├── public/                favicon.svg, mockServiceWorker.js (msw init, 3.0.8)
-├── server/                handlers.js, db.js (localStorage), controls.js (the panel's
-│                          switches), browser.js (setupWorker, start), data/ (films,
-│                          sessions, halls, accounts)
-├── example/               ЛР-13's blog with a server: server.js, public/ with the
-│                          worker, pages/EffectPostPage.jsx, PostPage.jsx with
-│                          useQuery and the comment form
+├── public/                favicon.svg (the worker comes from msw/vite)
+├── server/                handlers.js (+ POST /api/login), db.js (localStorage,
+│                          kino-server-bookings), controls.js (the panel's switches),
+│                          browser.js (setupWorker, start), data/ (films, sessions,
+│                          halls, accounts)
+├── example/               ЛР-13's blog with a server: server.js,
+│                          pages/EffectPostPage.jsx, PostPage.jsx with useQuery and
+│                          the comment form, NewPostPage.jsx as in ЛР-13
 ├── src/
 │   ├── app/               App.jsx (no provider yet), main.jsx (starts the server,
 │   │                      then renders), routes.js, RootLayout.jsx, authMiddleware.js,
 │   │                      queryClient.js (stub), ServerPanel.jsx, index.css
-│   ├── routes/            ЛР-13's pages on useFetch; schedule with day links and free seats
+│   ├── routes/            ЛР-13's pages on useFetch; schedule with days.js, day links
+│   │                      and free seats
 │   └── shared/            api/ (HttpError.js, fetchClient.js and axiosClient.js stubs,
-│                          client.js, useFetch.js), auth/session.js (+ token, second
-│                          account), components/ (+ Loading, LoadError), utils/
+│                          client.js, useFetch.js), auth/session.js (sign-in through
+│                          POST /api/login, the token, key kino-session),
+│                          components/ (+ Loading, LoadError), utils/
 └── tests/                 setup.js, server.js, app.jsx, client.test.js, queries.test.jsx,
                            booking.test.jsx, routing/ (ЛР-13's four files)
 ```
@@ -814,7 +886,8 @@ readings, asking to explain or compare rather than to recall:
 - **«TanStack Query»:** server state against the state of a component; what
   the key and the query function are each for; why every variable the
   query function uses belongs in the key, and what the ESLint rule checks;
-  fresh, stale and inactive queries in the Devtools; `staleTime` against
+  why the rule doesn't flag `['tickets']` without the email; fresh, stale
+  and inactive queries in the Devtools; `staleTime` against
   `gcTime`; when a stale query refetches by itself; the default retries and
   why your policy depends on the status; `isPending` against `isFetching`;
   why the `QueryClient` is created outside the component; why two
@@ -828,9 +901,9 @@ readings, asking to explain or compare rather than to recall:
   change on «Розклад», and why the lab doesn't use it.
 - **«Мутації»:** a mutation against a query; what stops a double booking;
   why the booking doesn't wait for the refetch before going to «Мої
-  квитки»; what the 409 means and why the page asks the server for the
-  seat map again; what an optimistic update would change (the docs'
-  level).
+  квитки»; what the 409 means, why the page asks the server for the seat
+  map again, and why it invalidates all of `['sessions']`, not only this
+  session; what an optimistic update would change (the docs' level).
 - **«Навчальний сервер і тести»:** what MSW does in the browser and in
   Vitest; why the Network tab shows its requests; why a real app turns it
   off in production; why each test gets a new `QueryClient` and no retry
@@ -923,8 +996,8 @@ prototype is in `solution/prototype/`; its results are in
 - **Build sizes:** the two clients and the fake server, each in its own
   file through dynamic imports; the server's file is by far the largest.
 - **ESLint:** the plugin's `flat/recommended` catches a key without its
-  variable and an unstable `QueryClient`; the worker file needs
-  `globalIgnores`.
+  variable and an unstable `QueryClient`; a copied worker file needs
+  `globalIgnores` (the starter has none, see **The worker file**).
 
 **To check at build time:**
 
@@ -936,16 +1009,25 @@ prototype is in `solution/prototype/`; its results are in
   квитки» show the new tickets in `tests/booking` without a reload, and
   that the second and third booking tests fail after §4.6 for every
   `staleTime` the requirements allow;
-- the blog in `example/`: its own `public/` with the worker (Vite serves
-  `public/` from the root it is given), both dev servers at once, the
-  probes, the rename test;
-- MSW's Vite plugin (`msw/vite`, which serves the worker in development)
-  against a copied `public/mockServiceWorker.js`, if it removes the need
-  for the blog's copy;
-- Vercel: `vercel.json`'s rewrite doesn't catch `/mockServiceWorker.js`
-  (static files go first), the site has data, and a hard reload
-  (`Ctrl+Shift+R`, which bypasses service workers for the navigation)
-  still gets data once `worker.start()` claims the page;
+- the blog in `example/`: the worker served by the plugin under
+  `npm run example`, both dev servers at once, the probes on its post
+  addresses, the rename test;
+- `msw({ mode: 'worker-only' })` (read in msw 3.0.8's source on
+  2026-11-29, not yet run): `/mockServiceWorker.js` in `npm run dev` and
+  `npm run example`, the file in `dist/` after `npm run build`, no version
+  warning in the console, Vitest unaffected;
+- `signIn()` through `POST /api/login`, the `kino-session` key, and a tab
+  that still holds ЛР-13's `kino-user` opening ЛР-14 as a guest;
+- Vercel: the rewrite's source skips `api/`
+  (`"source": "/((?!api/).*)"`), so a request the worker misses gets
+  Vercel's 404, which the client turns into an `HttpError`, instead of
+  `index.html` with status 200, which the client would try to read as
+  JSON and fail with a `SyntaxError`; the rewrite doesn't catch
+  `/mockServiceWorker.js` (static files go first); the site has data; a
+  hard reload (`Ctrl+Shift+R`, which bypasses service workers for the
+  navigation) still gets data. MSW doesn't claim such a page: in 3.0.8,
+  `worker.start()` reloads a page the worker doesn't control, so the
+  check sees a second reload of its own, which is expected;
 - the panel's three switches in the browser, including the race with
   «нерівна» delay, which is random and may need several tries;
 - the Devtools' panel in the screenshot at 1280 px without horizontal
@@ -979,7 +1061,8 @@ prototype is in `solution/prototype/`; its results are in
    class; AI explains only.
 7. **The starter's "before"** is ЛР-13's reference with every page on a
    naive `useFetch`, a bare `fetch` for the booking, «Розклад» by day with
-   free seats, and a second account.
+   free seats (the first day without `?day=`, settled before the key), and
+   a second account.
 8. **The client contract** as in §4.4, with `HttpError(status, message,
    body)` given.
 9. **The files:** `src/shared/api/` (`HttpError.js`, `fetchClient.js`,
@@ -997,11 +1080,15 @@ prototype is in `solution/prototype/`; its results are in
     change.
 14. **After a booking,** invalidate the `['tickets']` and `['sessions']`
     prefixes and go to «Мої квитки» without waiting; on a 409, clear the
-    chosen seats and invalidate the session.
+    chosen seats and invalidate the `['sessions']` prefix too, since
+    another viewer's booking changed every view of the session's seats.
 15. **The «Навчальний сервер» panel** with three switches (delay, next
     requests, next booking).
-16. **Two viewer accounts** and a fake token (`demo.` plus the email in
-    base64).
+16. **Two viewer accounts on the server** and a fake token (`demo.` plus
+    the email in base64) that `POST /api/login` issues; `session.js` keeps
+    the user and the token under `kino-session`, and the server keeps its
+    bookings under `kino-server-bookings`, so nothing ЛР-13 left on
+    `localhost:5173` is read.
 17. **ЛР-13's 20 tests stay** in `tests/routing/`, adapted to asynchronous
     data, as guards that pass from the start.
 18. **Two tables** in `MEASUREMENTS.md`: requests in five situations
@@ -1010,7 +1097,7 @@ prototype is in `solution/prototype/`; its results are in
 19. **React Query Devtools in `App.jsx`,** development only by the
     library's default.
 20. **The TanStack ESLint plugin's `flat/recommended`** in the starter's
-    config; the worker file ignored.
+    config, the plugin in `devDependencies`.
 21. **No loaders, optimistic updates, suspense queries or token refresh**
     (see **Considered, not used**).
 22. **The server is loaded with a dynamic `import()`,** so it is a build
@@ -1025,3 +1112,8 @@ prototype is in `solution/prototype/`; its results are in
 25. **Commits:** `feat: add the fetch API client`, `feat: add the Axios API
     client`, `feat: load the data with TanStack Query`, `feat: book seats
     with a mutation`, `docs: measure the requests and choose the client`.
+26. **The worker from `msw/vite`** in `worker-only` mode, served in
+    development and written into the build, with no copy in `public/` and
+    no ESLint ignore (see **The worker file**).
+27. **`vercel.json`'s rewrite skips `api/`,** so a request the worker
+    misses fails as a 404 the client knows rather than as `index.html`.
