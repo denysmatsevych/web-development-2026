@@ -5,9 +5,10 @@
 | `/react/labs/lab-14/` | `src/content/labs/react/uk/lab-14.md` | the handout: the educational server's requests and the three tabs (§4), a walkthrough of ЛР-13's blog with the same three tabs on a Mock Service Worker server (§4.3: the `fetch` tab with `ignore`, the Axios tab, the TanStack Query tab with `useQuery` and one `useMutation`, five probes and a comparison table), four tasks in numbered steps on ЛР-13's cinema (§4.4 the fetch tab: an API client on `fetch` and hooks on `useEffect`, §4.5 the Axios tab: the same contract on Axios, §4.6 the TanStack Query tab, §4.7 its booking as a mutation), the AI rule, checks and Vercel (§4.8); report, defence; no extra task |
 | `/uk/react/starters/lab-14.zip` | `starters/react/lab-14/` | the starter: ЛР-13's reference solution with its data on the educational server (`server/`), a «Запити через» tab panel above every page, pages that take their data hooks from `useApi()`, naive hooks for the fetch and Axios tabs, client stubs, query-hook stubs, the blog in `example/`, the given tests in `tests/`, unpacked by students into `react-labs/lab-14/` |
 | `/uk/react/labs/lab-14/result.webp` | the reference solution | «Розклад» in the TanStack Query tab with a day chosen and React Query Devtools open at 1280 px, in the handout's §1 |
+| `/uk/react/labs/lab-14.pdf` | built from the handout | the downloadable handout, 26 pages |
 
-No PDF yet: it is built after the instructor's review on localhost (`handout:`
-is added to the frontmatter then).
+The PDF was built on 2026-11-30, after the instructor's review on localhost
+and the PR review's fixes.
 
 `solution/` holds the instructor's material (gitignored): `stages/`, one
 folder per task (`4.4-fetch-tab` … `4.7-mutation`), each holding only the
@@ -221,10 +222,9 @@ python docs/web/build-handout.py lab-14 react                # public/uk/react/l
 ```
 
 Rebuild the zip after the starter is committed: each entry is dated by the
-file's last commit. Build the PDF after the instructor's review and after
-every later handout edit, and add `handout: /uk/react/labs/lab-14.pdf` to the
-frontmatter. Keep code lines in the handout within 75 characters, or they
-wrap in the PDF.
+file's last commit. Rebuild the PDF after every handout edit; the
+handout's `handout:` field points to it. Keep code lines in the handout
+within 75 characters, or they wrap in the PDF.
 
 To check the stages again: copy the starter into a `react-labs` workspace,
 copy `solution/stages/4.4-fetch-tab` … `4.7-mutation` over it in order, and
