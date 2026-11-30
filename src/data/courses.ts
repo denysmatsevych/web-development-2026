@@ -37,6 +37,8 @@ export interface Course {
   descriptionUk: string;
   /** `draft` courses are visible in dev only. */
   status: CourseStatus;
+  /** Folder under `docs/` with this course's plans and per-lab notes; defaults to `slug`. */
+  docsFolder?: string;
 }
 
 const courses: Course[] = [
@@ -54,6 +56,7 @@ const courses: Course[] = [
     descriptionUk:
       'Лекції та лабораторні роботи з основ фронтенд-розробки: HTML, CSS і JavaScript/TypeScript.',
     status: 'published',
+    docsFolder: 'web',
   },
   {
     year: 2026,

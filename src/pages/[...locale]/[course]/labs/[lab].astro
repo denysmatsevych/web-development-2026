@@ -9,6 +9,7 @@
 import { render } from "astro:content";
 
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import InstructorAnswers from "@/components/InstructorAnswers.astro";
 import LabHeader from "@/components/LabHeader.astro";
 import PrevNext from "@/components/PrevNext.astro";
 import LabLayout from "@/layouts/LabLayout.astro";
@@ -125,6 +126,12 @@ const crumbs = [
   >
     <Content />
   </article>
+
+  {
+    /* The answer key of answer-choice tasks: dev server only, read from the
+      lab's gitignored solution folder. */
+    import.meta.env.DEV && <InstructorAnswers course={course} slug={slug} />
+  }
 
   <PrevNext prev={adjacent.prev} next={adjacent.next} />
 </LabLayout>
