@@ -799,7 +799,7 @@ export default function NotePage() {
 
 Варіанти відповіді (одна правильна):
 
-- А. Зберігати текст нотатки в useRef замість useState.
+- А. Зберігати текст нотатки в useRef замість useState: в onChange записувати e.target.value у ref.current, а в полі й рядку «Символів» показувати ref.current.
 - Б. Додати до SlowList проп key="slow-list".
 - В. Винести поле «Нотатка», рядок «Символів» і стан note в окремий компонент NoteEditor, а в NotePage рендерити NoteEditor і SlowList поруч.
 - Г. Перенести SlowList у JSX вище за поле «Нотатка».
@@ -842,7 +842,7 @@ export default function ThemedPage() {
 - А. Створити компонент ThemedBox зі станом теми, кнопкою й div з data-theme, який показує вміст із children, а в ThemedPage рендерити ThemedBox із SlowList усередині.
 - Б. Винести стан теми й кнопку в окремий компонент ThemeButton усередині div, а SlowList залишити в ThemedPage.
 - В. Оголосити компонент Box з div data-theme усередині функції ThemedPage і передати йому SlowList як children.
-- Г. Зберігати тему у змінній модуля let theme = "light" замість useState.
+- Г. Зберігати тему у змінній модуля let theme = "light" замість useState: кнопка змінює цю змінну, а div і підпис кнопки читають її.
 
 #### Завдання 2.6. Рядки в `memo` і новий обробник
 
@@ -1096,7 +1096,7 @@ export default function ContactEditor() {
 - А. У NameField замінити useState(contact.name) на useState(() => contact.name).
 - Б. Рендерити NameField з key={contact.id}.
 - В. У полі показувати value={contact.name} замість value={name}.
-- Г. Перенести стан name з NameField у ContactEditor, а в NameField передавати name і setName.
+- Г. Перенести рядок const [name, setName] = useState(contact.name) з NameField у ContactEditor і передавати в NameField name і setName. Обробники кнопок контактів не змінюються.
 
 #### Завдання 2.10. React Compiler і повільний список
 
