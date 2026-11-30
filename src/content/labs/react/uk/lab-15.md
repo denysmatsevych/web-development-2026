@@ -837,12 +837,33 @@ export default function ThemedPage() {
 }
 ```
 
+Кожен варіант показано діаграмою: дерево компонентів і HTML-елементів після
+зміни. Жовтий блок — компонент зі станом, білий — компонент без стану,
+сірий — HTML-елемент. Суцільна стрілка веде від компонента чи елемента до
+того, що він рендерить усередині себе. «Проп children» у блоці означає, що
+компонент отримує вміст через проп `children`; пунктирна стрілка веде до
+цього вмісту: елемент, який створив батьківський компонент. Так виглядає
+дерево коду вище:
+
+![Дерево коду вище. ThemedPage зі станом theme рендерить div з data-theme={theme}; у div — button «Тема: …» з onClick: setTheme і SlowList.](/uk/react/labs/lab-15/task-2-5-start.svg)
+
 Варіанти відповіді (одна правильна):
 
-- А. Створити компонент ThemedBox зі станом теми, кнопкою й div з data-theme, який показує вміст із children, а в ThemedPage рендерити ThemedBox із SlowList усередині.
-- Б. Винести стан теми й кнопку в окремий компонент ThemeButton усередині div, а SlowList залишити в ThemedPage.
-- В. Оголосити компонент Box з div data-theme усередині функції ThemedPage і передати йому SlowList як children.
-- Г. Зберігати тему у змінній модуля let theme = "light" замість useState: кнопка змінює цю змінну, а div і підпис кнопки читають її.
+- А. Новий компонент ThemedBox:
+
+  ![Дерево варіанта А. ThemedPage без стану рендерить ThemedBox і передає йому children. ThemedBox зі станом theme і пропом children рендерить div з data-theme={theme}; у div — button «Тема: …» з onClick: setTheme і, пунктирною стрілкою, SlowList, отриманий через children.](/uk/react/labs/lab-15/task-2-5-a.svg)
+
+- Б. Новий компонент ThemeButton:
+
+  ![Дерево варіанта Б. ThemedPage без стану рендерить div з data-theme={theme}; у div — ThemeButton зі станом theme, який рендерить button «Тема: …» з onClick: setTheme, і SlowList.](/uk/react/labs/lab-15/task-2-5-b.svg)
+
+- В. Компонент Box, оголошений усередині ThemedPage:
+
+  ![Дерево варіанта В. ThemedPage зі станом theme рендерить Box, оголошений усередині ThemedPage, і передає йому children. Box з пропом children рендерить div з data-theme={theme}; у div — button «Тема: …» з onClick: setTheme і, пунктирною стрілкою, SlowList, отриманий через children.](/uk/react/labs/lab-15/task-2-5-c.svg)
+
+- Г. Тема у змінній модуля замість useState:
+
+  ![Дерево варіанта Г. ThemedPage без стану, theme — змінна модуля. ThemedPage рендерить div з data-theme={theme}; у div — button «Тема: …» з onClick: theme = … і SlowList.](/uk/react/labs/lab-15/task-2-5-d.svg)
 
 #### Завдання 2.6. Рядки в `memo` і новий обробник
 

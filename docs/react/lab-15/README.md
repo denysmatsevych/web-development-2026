@@ -3,6 +3,7 @@
 | Route | Source | What it is |
 | --- | --- | --- |
 | `/react/labs/lab-15/` | `src/content/labs/react/uk/lab-15.md` | the handout: how to do the tasks and the AI rule (§4.1), Part 1 (tasks 1.1–1.9 on the rendering process, §4.2), Part 2 (tasks 2.1–2.11 on reconciliation, the choice of a fix and React Compiler, §4.3); the oral defence, which replaces the report, and criteria |
+| `/uk/react/labs/lab-15/task-2-5-*.svg` | `diagrams/*.mmd`, rendered by `node docs/react/render-diagrams.mjs lab-15 <mermaid.min.js> --svg` | task 2.5's trees: the code's (`start`) and one per option (`a`–`d`) |
 
 The lab has no starter and no tests. Each task is a heading, a condition, the
 code to analyse and four answer options, one of them correct; students read
@@ -37,6 +38,14 @@ the topics and the task components are the same, the format is not.
 - **2.4–2.9** are the six fixes: the original component, its target and
   constraint, and four changes to choose from. The correct option is the
   technique of the first build's verified fix stage, or an equivalent one.
+  2.5's options differ only in where the theme state lives, who creates
+  `<SlowList />` and how it reaches the `div`, which took a long sentence
+  each; on 2026-12-01 the instructor asked for them as diagrams instead: a
+  tree of components and HTML elements per option, with the code's tree and
+  a legend above them. The trees are SVG, so the site and the PDF show them
+  at their own size (all under the PDF's 3.8 in image cap, so all print at
+  one scale), and «проп children» sits in the box rather than on an arrow,
+  since an edge label adds a rank of height.
 - **2.10–2.11** are the React Compiler part: what the compiler does to the
   unoptimised `NotePage`, and which change lets it compile `PriceList`.
 - Every wrong option is a named misconception; `answers.json` says which.

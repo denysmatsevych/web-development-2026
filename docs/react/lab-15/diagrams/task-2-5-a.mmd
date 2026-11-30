@@ -1,0 +1,14 @@
+flowchart TD
+  ThemedPage["`**ThemedPage** · без стану`"]
+  ThemedBox["`**ThemedBox** · стан: theme · проп children`"]:::state
+  div("`**div** · data-theme={theme}`"):::dom
+  button("`**button** «Тема: …» · onClick: setTheme`"):::dom
+  SlowList["`**SlowList**`"]
+
+  ThemedPage --> ThemedBox
+  ThemedBox --> div
+  div --> button
+  div -.-> SlowList
+
+  classDef state fill:#fdf0d5,stroke:#b07a2a,color:#2b211b
+  classDef dom fill:#f1f1f1,stroke:#9a9a9a,color:#2b211b
