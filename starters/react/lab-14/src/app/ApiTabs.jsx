@@ -1,18 +1,31 @@
 import { useRef } from 'react'
-import { setTab, tabs, useTab } from '../shared/api/tabs.js'
+import { useRevalidator } from 'react-router'
+import { setTab, tabs as allTabs, useTab } from '../shared/api/tabs.js'
 import './ApiTabs.css'
 
-// Панель вкладок над сторінкою: fetch, Axios, TanStack Query. Вкладка
-// керує панеллю ApiTabPanel, у якій лежить сторінка. Як у шаблоні Tabs з
-// WAI-ARIA (ЛР-8): клавіша Tab переходить лише на обрану вкладку, а
-// стрілки, Home і End обирають сусідню, першу й останню. У кінотеатрі й у
-// блозі з §4.3 панель та сама.
-export default function ApiTabs() {
-  const current = useTab()
+// Панель вкладок над сторінкою: fetch, Axios, TanStack Query, React
+// Router. Вкладка керує панеллю ApiTabPanel, у якій лежить сторінка. Як у
+// шаблоні Tabs з WAI-ARIA (ЛР-8): клавіша Tab переходить лише на обрану
+// вкладку, а стрілки, Home і End обирають сусідню, першу й останню. У
+// кінотеатрі й у блозі з §4.3 панель та сама; блог передає в tabs лише
+// перші три вкладки.
+export default function ApiTabs({ tabs = allTabs }) {
+  const current = useTab(tabs)
   const buttons = useRef([])
+  const revalidator = useRevalidator()
+
+  // Поки обрано іншу вкладку, loader-и маршрутів нічого не завантажують
+  // (inLoaderTab у src/shared/api/loaders.js). Тому, коли вкладку React
+  // Router обирають замість іншої, роутер запускає loader-и відкритої
+  // сторінки знову. Клік на вже обраній вкладці запитів не надсилає.
+  function select(id) {
+    if (id === current) return
+    setTab(id)
+    if (id === 'loader') revalidator.revalidate()
+  }
 
   function choose(index) {
-    setTab(tabs[index].id)
+    select(tabs[index].id)
     buttons.current[index].focus()
   }
 
@@ -52,7 +65,7 @@ export default function ApiTabs() {
             aria-selected={tab.id === current}
             aria-controls="api-tab-panel"
             tabIndex={tab.id === current ? 0 : -1}
-            onClick={() => setTab(tab.id)}
+            onClick={() => select(tab.id)}
           >
             {tab.label}
           </button>
@@ -64,8 +77,8 @@ export default function ApiTabs() {
 
 // Панель обраної вкладки. key={tab}: коли вкладку змінюють, React монтує
 // вміст заново, тож сторінка викликає хуки нової вкладки з порожнім станом.
-export function ApiTabPanel({ className, children }) {
-  const tab = useTab()
+export function ApiTabPanel({ tabs = allTabs, className, children }) {
+  const tab = useTab(tabs)
   return (
     <div
       key={tab}

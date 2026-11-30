@@ -7,15 +7,14 @@ import {
   formatDay,
   formatTime,
 } from '../../shared/utils/format.js'
-import { days } from './days.js'
+import { chosenDay, days } from './days.js'
 
 // «Розклад»: сеанси одного дня. День — з адреси (?day=2026-12-08); без
 // нього або з днем, якого немає в days.js, — перший день, тож /schedule і
 // /schedule?day=2026-12-08 показують те саме.
 export default function SchedulePage() {
   const [searchParams] = useSearchParams()
-  const asked = searchParams.get('day')
-  const day = days.includes(asked) ? asked : days[0]
+  const day = chosenDay(searchParams)
   const { useDaySessions } = useApi()
   const sessions = useDaySessions(day)
 

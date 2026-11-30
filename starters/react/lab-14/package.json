@@ -9,7 +9,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest",
+    "test": "vitest --project main",
+    "test:loader": "vitest --project loader",
     "format": "prettier . --write",
     "format:check": "prettier . --check"
   },

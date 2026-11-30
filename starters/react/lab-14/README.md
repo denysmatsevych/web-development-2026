@@ -7,26 +7,29 @@ React»: сайт кінотеатру з ЛР-13, який тепер отри�
 
 Маршрути, захищені сторінки й ліниве завантаження — такі, як у розв'язку
 ЛР-13. Фільми, сеанси й квитки сторінки отримують запитами до `/api`. Над
-кожною сторінкою — панель вкладок «fetch», «Axios» і «TanStack Query»:
-сторінки в усіх вкладках однакові, а дані отримують по-різному. У чотирьох
-завданнях ви пишете вкладку fetch (API-клієнт на `fetch` і хуки на
-`useEffect`), вкладку Axios (API-клієнт на Axios), вкладку TanStack Query
-(хуки на `useQuery`) і бронювання в ній через `useMutation`. Що має вийти,
-перевіряють готові тести в теці `tests/`.
+кожною сторінкою — панель вкладок «fetch», «Axios», «TanStack Query» і
+«React Router»: сторінки в усіх вкладках однакові, а дані отримують
+по-різному. У чотирьох завданнях ви пишете вкладку fetch (API-клієнт на
+`fetch` і хуки на `useEffect`), вкладку Axios (API-клієнт на Axios), вкладку
+TanStack Query (хуки на `useQuery`) і бронювання в ній через `useMutation`.
+За додатковий бал (§4.9) — вкладку React Router: дані завантажують loader-и
+маршрутів, а бронює action маршруту. Що має вийти, перевіряють готові тести
+в теці `tests/`.
 
 ## Вкладки
 
 Сторінки беруть хуки даних з `useApi()` (`src/shared/api/useApi.js`), а він
 повертає хуки обраної вкладки: для fetch і Axios — спільні хуки на
 `useEffect` з `effectHooks.js`, які надсилають запити через клієнт вкладки
-(`client.js`), для TanStack Query — хуки з `queryHooks.js`. Що повертає
-кожен хук, описано в `useApi.js`. Обрана вкладка зберігається в
+(`client.js`), для TanStack Query — хуки з `queryHooks.js`, для React
+Router — хуки з `loaderHooks.js`, які читають дані, завантажені loader-ами
+маршрутів (`loaders.js`). Що повертає кожен хук, описано в `useApi.js`. Обрана вкладка зберігається в
 `localStorage`, тож лишається після перезавантаження сторінки; коли вкладку
 змінюють, сторінка монтується заново.
 
 У стартовому проєкті вкладки fetch і Axios працюють через наївні хуки з
-`fetch` просто в ефекті, а вкладка TanStack Query показує «Вкладку TanStack
-Query ще не написано».
+`fetch` просто в ефекті, а вкладки TanStack Query і React Router показують
+«Вкладку … ще не написано». Блог з §4.3 має лише перші три вкладки.
 
 ## Навчальний сервер
 
@@ -79,18 +82,21 @@ Service Worker (MSW) у браузері. Вона реєструє Service Work
   дає клієнт вкладки; `tabs.js` і `useApi.js` — вкладки та їхні хуки;
   `effectHooks.js` — наївні хуки вкладок fetch і Axios (§4.4);
   `queryHooks.js` — заготовки хуків вкладки TanStack Query (§4.6, §4.7);
+  `loaderHooks.js` — заготовки хуків вкладки React Router з готовим
+  бронюванням через action (§4.9); `loaders.js` — `inLoaderTab` і `settle`
+  для loader-ів цієї вкладки (§4.9);
 - `src/shared/auth/session.js` — вхід через сервер, `getUser()`,
   `getToken()`;
 - `src/shared/components/` — «Завантаження…» (`Loading`), помилка
   завантаження з кнопкою «Спробувати ще» (`LoadError`), «Сторінку не
   знайдено» та інші;
 - `server/` — навчальний сервер;
-- `example/` — блог з тими самими трьома вкладками, на якому §4.3 показує
-  завантаження даних через `fetch`, Axios і TanStack Query;
+- `example/` — блог з вкладками fetch, Axios і TanStack Query, на якому
+  §4.3 показує завантаження даних через `fetch`, Axios і TanStack Query;
 - тести Vitest і React Testing Library в `tests/`: `client.test.js` і
   `effect.test.jsx` (§4.4, §4.5), `queries.test.jsx` (§4.6),
-  `booking.test.jsx` (§4.7) і тести ЛР-13 в `tests/routing/`. Файли в
-  `tests/` не змінюйте.
+  `booking.test.jsx` (§4.7), тести ЛР-13 в `tests/routing/` і
+  `loader.test.jsx` (§4.9). Файли в `tests/` не змінюйте.
 
 ## Команди
 
@@ -105,7 +111,11 @@ Service Worker (MSW) у браузері. Вона реєструє Service Work
 - `npm test -- tests/client`: лише тести цього файлу
 - `npm test -- tests/effect -t fetchClient`: лише тести файлу, у назві яких
   чи в назві їхньої групи є `fetchClient`
-- `npm test -- --run`: усі тести один раз
+- `npm test -- --run`: усі тести основної частини один раз
+- `npm run test:loader`: тести вкладки React Router (§4.9); `npm test` їх не
+  запускає
+- `npx vitest run`, як у ЛР-10–12: тести обох частин разом, 80; без §4.9
+  14 з них не проходять, тож основну частину перевіряйте `npm test -- --run`
 - `npm run lint`: ESLint
 - `npm run format:check`: перевірка форматування Prettier
 - `npm run build`: production-збірка в `dist/`

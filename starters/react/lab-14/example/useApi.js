@@ -1,4 +1,4 @@
-import { useTab } from '../src/shared/api/tabs.js'
+import { tabs, useTab } from '../src/shared/api/tabs.js'
 import * as axiosTab from './tabs/axiosTab.js'
 import * as fetchTab from './tabs/fetchTab.js'
 import * as queryTab from './tabs/queryTab.js'
@@ -15,6 +15,9 @@ import * as queryTab from './tabs/queryTab.js'
 //   addComment.isPending — true, поки запит триває.
 const hooksByTab = { fetch: fetchTab, axios: axiosTab, query: queryTab }
 
+// Вкладки блогу: ті, для яких є хуки, тобто без вкладки React Router.
+export const blogTabs = tabs.filter((tab) => tab.id in hooksByTab)
+
 export function useApi() {
-  return hooksByTab[useTab()]
+  return hooksByTab[useTab(blogTabs)]
 }

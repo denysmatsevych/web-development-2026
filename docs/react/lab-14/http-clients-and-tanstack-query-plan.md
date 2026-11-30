@@ -12,7 +12,8 @@ from ЛР-13 continues, its data comes from an educational server built on
 Mock Service Worker in the browser, students write the API client twice
 (on `fetch` and on Axios) against one contract and one set of tests,
 §4.3 walks through ЛР-13's blog with its posts on such a server, and there
-is no extra task. The rest are proposals that need the instructor's
+is no extra task (superseded on 2026-11-30: §4.9, a +1 React Router tab;
+see **Decisions**, 5). The rest are proposals that need the instructor's
 confirmation before the lab is built. The risky parts (MSW 3 in Vitest and
 in a production build, both clients under one contract, TanStack Query's
 behaviour under `<StrictMode>`, retries, invalidation after a 409, the
@@ -1082,7 +1083,8 @@ prototype is in `solution/prototype/`; its results are in
 4. **A walkthrough on ЛР-13's blog,** with its posts and comments on the
    same kind of server.
 5. **No extra task:** 1 point after the defence; current work can still
-   reach 72.
+   reach 72. (Superseded on 2026-11-30 by §4.9, the React Router tab, +1;
+   see [README.md](README.md) → «Extra task».)
 
 **Proposed in this plan:**
 
