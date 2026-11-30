@@ -54,7 +54,10 @@ export function useBooking() {
 // коли все завершилося. fetcher.data — те, що повернув action: { data } чи
 // { error }, як settle з loaders.js. Коли fetcher повертається в 'idle',
 // хук викликає onSuccess чи onError, передані в book.mutate(seats,
-// { onSuccess, onError }).
+// { onSuccess, onError }). Як і колбеки mutate з useMutation (§4.7), вони
+// не викликаються, якщо сторінку демонтовано до кінця бронювання,
+// наприклад коли під час «Бронюємо…» обрали іншу вкладку: саме бронювання
+// при цьому завершується.
 function useBookingAction() {
   const fetcher = useFetcher()
   const callbacks = useRef(null)

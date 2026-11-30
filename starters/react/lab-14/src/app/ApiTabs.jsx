@@ -15,9 +15,11 @@ export default function ApiTabs({ tabs = allTabs }) {
   const revalidator = useRevalidator()
 
   // Поки обрано іншу вкладку, loader-и маршрутів нічого не завантажують
-  // (inLoaderTab у src/shared/api/loaders.js). Тому, коли обирають вкладку
-  // React Router, роутер запускає loader-и відкритої сторінки знову.
+  // (inLoaderTab у src/shared/api/loaders.js). Тому, коли вкладку React
+  // Router обирають замість іншої, роутер запускає loader-и відкритої
+  // сторінки знову. Клік на вже обраній вкладці запитів не надсилає.
   function select(id) {
+    if (id === current) return
     setTab(id)
     if (id === 'loader') revalidator.revalidate()
   }

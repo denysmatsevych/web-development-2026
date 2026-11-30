@@ -114,6 +114,8 @@ Service Worker (MSW) у браузері. Вона реєструє Service Work
 - `npm test -- --run`: усі тести основної частини один раз
 - `npm run test:loader`: тести вкладки React Router (§4.9); `npm test` їх не
   запускає
+- `npx vitest run`, як у ЛР-10–12: тести обох частин разом, 80; без §4.9
+  14 з них не проходять, тож основну частину перевіряйте `npm test -- --run`
 - `npm run lint`: ESLint
 - `npm run format:check`: перевірка форматування Prettier
 - `npm run build`: production-збірка в `dist/`
