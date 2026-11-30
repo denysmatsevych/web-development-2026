@@ -216,6 +216,8 @@ img {{ display: block; max-width: 100%; max-height: 3.8in; width: auto; height: 
       margin: 0.4em 0 0.9em; border: 1px solid var(--code-line); break-inside: avoid; }}
 /* A diagram's labels must stay readable, so it may fill the text width, up to a page tall. */
 img[alt^="{WORDS['diagram']}"] {{ max-height: 9.3in; }}
+/* An answer option drawn as a picture keeps its letter on the picture's page. */
+li:has(img) {{ break-inside: avoid; }}
 """
 
 html = f"""<!doctype html>
