@@ -12,10 +12,12 @@
  * A task is a heading that starts with «Завдання <number>» / «Task <number>»,
  * followed by a paragraph that starts with «Варіанти відповіді» / «Answer
  * options» and the list of options. `answer` is the option's letter
- * (А, Б, В… or A, B, C…), counted by its position in that list. The script
- * marks that option and adds the explanation under the list; a task without
- * a key entry gets a warning box, a key entry without a task a console
- * warning.
+ * as the option's text starts with it («А.», «Б.»… or "A.", "B."…). It is
+ * matched against that text, not counted by position, because Cyrillic А, В
+ * and Latin A, B look alike: a Latin "B" typed for «В» would otherwise mark
+ * «Б». The script marks that option and adds the explanation under the
+ * list; a task without a key entry, or whose letter starts no option, gets a
+ * warning box, a key entry without a task a console warning.
  */
 import type { Course } from '@/data/courses';
 
@@ -63,7 +65,6 @@ const key = load ? await load() : null;
       <script is:inline>
         (function () {
           var key = JSON.parse(document.getElementById('instructor-answers').textContent);
-          var letters = ['АБВГДЕЖ', 'ABCDEFG'];
           var seen = {};
 
           function note(text, missing) {
@@ -101,15 +102,23 @@ const key = load ? await load() : null;
             if (!task) return;
             seen[task] = true;
             var entry = key[task];
-            var items = list.querySelectorAll(':scope > li');
-            var index = entry
-              ? Math.max(letters[0].indexOf(entry.answer), letters[1].indexOf(entry.answer))
-              : -1;
-            if (index < 0 || index >= items.length) {
-              list.after(note('Немає правильної відповіді для завдання ' + task + ' в answers.json.', true));
+            var item = entry
+              ? Array.prototype.find.call(list.querySelectorAll(':scope > li'), function (li) {
+                  return li.textContent.trim().indexOf(entry.answer + '.') === 0;
+                })
+              : null;
+            if (!item) {
+              list.after(
+                note(
+                  entry
+                    ? 'Відповідь «' + entry.answer + '» з answers.json не відповідає жодному варіанту завдання ' + task + '.'
+                    : 'Немає правильної відповіді для завдання ' + task + ' в answers.json.',
+                  true,
+                ),
+              );
               return;
             }
-            items[index].classList.add('instructor-answer');
+            item.classList.add('instructor-answer');
             list.after(note('Правильна відповідь: ' + entry.answer + (entry.explanation ? '\n\n' + entry.explanation : '')));
           });
 
