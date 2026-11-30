@@ -48,11 +48,11 @@ On 2026-11-30 and 2026-12-01:
 
 - The console options of 1.1–2.3 match the first build's answer key, which
   passed in Vitest and in headless Edge (see `solution/README.md`).
-- 2.11 with eslint-plugin-react-hooks 7: the original and the `useEffect`
-  option report `react-hooks/immutability`, the `priceLabel(item)` in JSX
-  option is clean, and a shallow copy of the array (`[...items]`) is **not**
-  reported, so it is not used as an option.
+- 2.11's code and options were checked with eslint-plugin-react-hooks 7
+  (which ones report `react-hooks/immutability` is in `solution/README.md`).
 - The dev server marks the key's option on every task; `npm run build` output
   has no trace of the key.
+- The PDF (`public/uk/react/labs/lab-15.pdf`) is built from the handout with
+  `docs/web/build-handout.py`.
 - Not checked: a timed dry run by someone who hasn't seen the answers.
-- Not built: the PDF and the English translation.
+- Not built: the English translation.
