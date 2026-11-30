@@ -79,13 +79,13 @@ pages show no dates.
 | react.dev: [Render and Commit](https://react.dev/learn/render-and-commit) | trigger → render → commit; «This process is recursive»; «React only changes the DOM nodes if there's a difference between renders» (Task 1) |
 | react.dev: [Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates), [State as a Snapshot](https://react.dev/learn/state-as-a-snapshot) | batching, updater functions, a handler's value of state (Task 1) |
 | react.dev: [StrictMode](https://react.dev/reference/react/StrictMode) | double render in development; «If you have React DevTools installed, any `console.log` calls during the second render call will appear slightly dimmed» (Task 1, the shell's choice) |
-| react.dev: [Preserving and Resetting State](https://react.dev/learn/preserving-and-resetting-state) | same component at the same position; a different one resets the subtree; «you should not nest component function definitions»; reset with `key` (Task 2) |
+| react.dev: [Preserving and Resetting State](https://react.dev/learn/preserving-and-resetting-state) | same component at the same position; a different one resets the subtree; «you should not nest component function definitions»; the ways to reset state (Task 2) |
 | react.dev: [Rendering Lists](https://react.dev/learn/rendering-lists) | «Index as a key often leads to subtle and confusing bugs»; «do not generate keys on the fly» (Task 2) |
 | react.dev: [`memo`](https://react.dev/reference/react/memo) | «memoization is a performance optimization, not a guarantee»; «Minimizing props changes»; the DeepDive on when `memo` is worth it: accept JSX as children, keep state local (Task 2) |
 | react.dev: [`useMemo`](https://react.dev/reference/react/useMemo), [`useCallback`](https://react.dev/reference/react/useCallback) | «How to tell if a calculation is expensive?» (`console.time`, about 1 ms); the two cases for `useCallback` (Task 2) |
 | react.dev: [React Compiler: Introduction](https://react.dev/learn/react-compiler/introduction), [Installation](https://react.dev/learn/react-compiler/installation), [Incremental Adoption](https://react.dev/learn/react-compiler/incremental-adoption) | what it memoises; the Vite setup for `@vitejs/plugin-react` 6 (`@rolldown/plugin-babel` with `reactCompilerPreset()`); «When the ESLint rule reports an error, it means the compiler will skip optimizing that specific component or hook»; the «Memo ✨» badge; `"use no memo"` (Task 2) |
 | developerway.com (Допоміжна 8): «React re-renders guide», «The mystery of React Element, children, parents and re-renders», «How to useMemo and useCallback: you can remove most of them», «React reconciliation», «React key attribute», «I tried React Compiler today…» | the same topics in one author's deep dives; Makarevich also wrote Основна 5 |
-| Dan Abramov: [Before You memo()](https://overreacted.io/before-you-memo/) | moving state down and lifting content up (Task 2's first two fixes) |
+| Dan Abramov: [Before You memo()](https://overreacted.io/before-you-memo/) | background reading for the fixes (Task 2) |
 
 **Considered, not used:**
 
@@ -94,6 +94,9 @@ pages show no dates.
   check of each fix, with nothing to fill in.
 - **List virtualisation** (react-window), **`useTransition` /
   `useDeferredValue`:** other techniques; the defence may ask what they solve.
+- **The Rust React Compiler** (`react({ compiler: true })` in
+  `@vitejs/plugin-react`): the plugin's README marks it experimental, and
+  react.dev's Installation page documents the Babel route, so the lab uses that.
 - **Splitting a context into two:** ЛР-12 did it.
 - **Code splitting, `lazy`, Suspense:** ЛР-16.
 
@@ -108,7 +111,7 @@ lab-15/
   src/
     main.jsx            renders <App /> without <StrictMode> (comment says why)
     App.jsx             the task shell: list of tasks, the chosen task, its question
-    predictions.js      the student's predictions (empty arrays in the starter)
+    predictions.js      the student's predictions (`null` for every step in the starter)
     tasks/
       example.jsx       the worked example from §4.3 (prediction given)
       render/           Task 1: nine prediction tasks, not to be changed
@@ -195,15 +198,21 @@ check (Profiler / «Highlight updates»), and ends with «**Коміт:**».
 
 | Component (file, test) | Problem in the starter | Target | Constraint |
 | --- | --- | --- | --- |
-| `NotePage` | the note's state sits next to `<SlowList />` | typing in the note does not render `SlowList`; the note still works | no `memo`, `useMemo`, `useCallback` (move state down) |
-| `ThemedPage` | the theme state and `<SlowList />` are in one component | switching the theme does not render `SlowList`; the theme still changes | no `memo` (content as `children`) |
+| `NotePage` | the note's state sits next to `<SlowList />` | typing in the note does not render `SlowList`; the note still works | no `memo`, `useMemo`, `useCallback` |
+| `ThemedPage` | the theme state and `<SlowList />` are in one component | switching the theme does not render `SlowList`; the theme still changes | no `memo`, `useMemo`, `useCallback` |
 | `SelectableList` | `memo(Row)` gets `onSelect={() => …}` | selecting a row renders only the rows whose selection changed | `Row` stays a component that gets a function prop |
 | `PaymentsReport` | `summarize(payments, onlyPaid)` runs on every render | «Деталі» does not call `summarize`; changing the filter calls it once | `summarize.js` stays as is (the test spies on it) |
 | `EditableList` | index keys | after «Видалити перший» every remaining field keeps its own text; «Додати на початок» works too | no index, no `Math.random()` |
-| `ContactEditor` | the draft from `useState(contact.name)` survives switching contacts | switching shows the new contact's name; a draft never moves to another contact | no `useEffect` (reset with `key`) |
+| `ContactEditor` | the draft from `useState(contact.name)` survives switching contacts | switching shows the new contact's name; a draft never moves to another contact | no `useEffect` |
 
-Constraints are checked by importing the file's source with `?raw` and reading
-its `react` imports (decision 9). The target is checked from the render log or
+The technique each fix needs is the student's decision; it is named only in
+`solution/README.md`, with one plausible wrong variant per fix.
+
+Constraints are checked by importing the file's source with `?raw` (decision
+9). The check looks for the forbidden names as identifiers anywhere in the
+source, not only in the named imports from `react`, so `React.memo`,
+`import * as R from 'react'` followed by `R.useMemo`, and an aliased import
+(`useCallback as cb`) fail it too. The target is checked from the render log or
 a spy; the behaviour from the DOM.
 
 **Part 3: React Compiler** (decision 3):
@@ -230,17 +239,24 @@ a spy; the behaviour from the DOM.
   runs one test per step: render the task (RTL, no StrictMode), click the named
   button with `fireEvent` inside `act`, wait for pending timers (1.6), and
   compare the logged lines with the prediction. A mismatch fails with «Прогноз
-  для 1.3, крок «клік «Згорнути»», не збігся з консоллю. Відкрийте задачу в
-  браузері, порівняйте й поясніть різницю у звіті.» and no expected value
+  для 1.3, крок «клік «<назва кнопки>»», не збігся з консоллю. Відкрийте задачу
+  в браузері, порівняйте й поясніть різницю у звіті.» and no expected value
   (`expect(equal, message).toBe(true)`, not `toEqual`, so Vitest prints no
-  diff). A missing step or a non-array fails with its own message.
+  diff).
+- **`null` means "not predicted", `[]` means "prints nothing".** Every step of
+  `predictions.js` starts as `null`. A step that really prints nothing is a
+  valid answer, written `[]`, so an empty array can't be the placeholder: it
+  would pass on the starter and show which steps print nothing. A `null`, a
+  missing step or a value that isn't an array fails with its own message that
+  says the step is not predicted yet.
 - Fix tests spy on `console.log` for render targets and use
   `vi.mock(path, { spy: true })` for `summarize` (verified in ЛР-8).
 - `tests/` never changes (rule from ЛР-7). `npm test -- tests/<Name>` runs one
   file; `-t "1.3"` runs one task.
 - Approximate counts, fixed by the prototype: predictions ~26 (example 2,
   Task 1 ~17, Task 2 ~7), fixes ~18, compiler ~4, about 48 in total. On the
-  starter only the example and the "still works" checks pass.
+  starter only the example's two tests and the "still works" checks pass; every
+  other prediction test fails with "not predicted yet".
 
 ## Rules for students
 
@@ -267,8 +283,9 @@ a spy; the behaviour from the DOM.
 | **Total** | **80** |
 
 No slack is left, so the dry run decides. Cuts if it runs over, in order: task
-1.8; `ThemedPage` (1.3 covers `children`); step 3 of the compiler part moves to
-the defence.
+1.8 (`<StrictMode>` stays a defence question); the `ThemedPage` fix (the lab
+then has no fix that applies `children` as a way to avoid renders; task 1.3
+still asks about it); step 3 of the compiler part moves to the defence.
 
 ## Handout: `src/content/labs/react/uk/lab-15.md`
 
@@ -320,8 +337,8 @@ Prototype in the scratchpad before the handout is written:
 1. **Browser = Vitest.** Every prediction task's console in headless Edge (dev
    server, no DevTools) matches the Vitest log, step by step.
 2. **Risky mechanisms:** 1.6's three log lines; 1.7's two clicks in
-   the given order (React's same-value check has an exception that depends on
-   earlier updates, so the step order matters); 1.8's log in development;
+   the given order (the log can depend on which click came first, so the step
+   order is fixed in `steps.js`); 1.8's log in development;
    1.9's `textContent` in the body and in the effect, the same in jsdom and in
    Edge; 2.2's two clicks.
 3. **Compiler:** the `rolldown.filter.id` limit works in `vite`, `vite build`
@@ -330,11 +347,14 @@ Prototype in the scratchpad before the handout is written:
    compiled `NotePage` / `PaymentsReport` meet the targets with no manual
    memoisation; `SortedList` is skipped until fixed; «Memo ✨» shows in Edge
    with React DevTools.
-4. **Answer key → all pass; starter → only example and "still works" pass;**
-   each fix's stage passes its test alone; wrong variants fail one test each
-   (`memo` without `useCallback`; `selectedId` passed to every row; `useEffect`
-   reset; `Math.random()` key; `useMemo` with a missing dependency).
-5. **The mismatch message shows no expected value** in `npm test` output.
+4. **Answer key → all pass; starter → only the example and the "still works"
+   checks pass;** each fix's stage passes its test alone; each fix's wrong
+   variants (listed in `solution/README.md`) fail one test each, including a
+   variant that gets round the constraint through `React.memo` or an aliased
+   import.
+5. **The mismatch message shows no expected value** in `npm test` output, and
+   a step whose answer is `[]` passes only when it was written as `[]`, not
+   when it is still `null`.
 6. Starter: `npm run lint` shows only the `SortedList` error, Prettier clean,
    `npm run build` passes; zip = starter.
 7. Site: `npm run check && npm run build`.
@@ -363,7 +383,8 @@ Proposed, need confirmation:
 8. Task code only in the starter; the handout gives file and question.
 9. Constraints checked through the file's `?raw` source.
 10. Compiler packages preinstalled; students write the config.
-11. No extra task; current work stays at a maximum of 73.
+11. No extra task: the lab gives 1 point and the maximum of current work
+    doesn't change.
 12. All in class; make-up like a missed class.
 13. Deploy to Vercel as in every lab.
 14. A worked example (§4.3) with its prediction given.
