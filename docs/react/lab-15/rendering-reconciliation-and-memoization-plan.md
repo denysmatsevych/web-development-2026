@@ -1,14 +1,13 @@
 # Plan: React ЛР-15 «Оптимізація продуктивності: мемоізація компонентів та обчислень, React Compiler (Частина 1)»
 
-Status: proposed on 2026-11-30. Four decisions were settled with the instructor
-before the plan was written (**Decisions** 1–4). The rest are proposals that need
-the instructor's confirmation before the lab is built. Nothing was prototyped
-yet: the risky parts are listed in **Verification** and are checked before the
-handout is written. Expected console output, answer keys and defence answers go
-only in the gitignored `solution/` folder next to this file, never in this plan,
-the lab README or a PR body. Once the lab is built, the lasting facts go into
-this folder's `README.md`, as for ЛР-13 and ЛР-14, and this file stays as the
-plan.
+Status: proposed on 2026-11-30 and built the same day on `feat/react-lab-15`
+as a runnable starter with given Vitest tests. After reviewing it, the
+instructor replaced the format the same day: the lab is now code-analysis
+tasks with answer options, no starter and no tests. [README.md](README.md)
+describes the lab as it is and how its tasks map to this plan; this file
+stays as the plan of the first build. Expected console output, answer keys
+and defence answers go only in the gitignored `solution/` folder next to this
+file, never in this plan, the lab README or a PR body.
 
 ## Context
 
