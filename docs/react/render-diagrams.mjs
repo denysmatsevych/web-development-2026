@@ -1,9 +1,17 @@
-// Renders the Mermaid diagrams next to this file (*.mmd) into the images the
-// ЛР-12 handout shows in §4, as public/uk/react/labs/lab-12/<name>.webp.
+// Renders a React lab's Mermaid diagrams, docs/react/<lab>/diagrams/*.mmd,
+// into the images its handout shows, public/uk/react/labs/<lab>/<name>.webp.
 // The site shows a ```mermaid block as code, so a diagram the handout shows
 // as a picture is an image.
 //
-//   node docs/react/lab-12/diagrams/render.mjs <path to mermaid.min.js>
+//   node docs/react/render-diagrams.mjs <lab id> <path to mermaid.min.js> [--svg]
+//   node docs/react/render-diagrams.mjs lab-12 ../mermaid/dist/mermaid.min.js
+//
+// A webp is drawn at 2× and shown at its pixel width, so it suits a diagram
+// wider than the text, which the page scales down. A small diagram would show
+// at twice its size, so `--svg` writes <name>.svg instead: an image the site
+// and the PDF show at the diagram's own size, sharp at any zoom. Its labels
+// are SVG text (no HTML labels, which an <img> may not draw), so a bold name
+// is a Markdown string: A["`**Name**` …"].
 //
 // mermaid.min.js comes from the `mermaid` package (dist/mermaid.min.js),
 // installed anywhere outside the repository: the site doesn't depend on it.
@@ -11,18 +19,22 @@
 // programs ends the script with «no DevTools line».
 
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 const HERE = dirname(fileURLToPath(import.meta.url))
-const OUT = resolve(HERE, '../../../../public/uk/react/labs/lab-12')
-const [mermaidJs] = process.argv.slice(2)
-if (!mermaidJs) throw new Error('usage: node render.mjs <path to mermaid.min.js>')
+const args = process.argv.slice(2)
+const SVG = args.includes('--svg')
+const [lab, mermaidJs] = args.filter((a) => a !== '--svg')
+if (!lab || !mermaidJs) throw new Error('usage: node render-diagrams.mjs <lab id> <path to mermaid.min.js> [--svg]')
+const SRC = join(HERE, lab, 'diagrams')
+const OUT = resolve(HERE, '../../public/uk/react/labs', lab)
+mkdirSync(OUT, { recursive: true })
 
-const work = mkdtempSync(join(tmpdir(), 'lab12-diagrams-'))
+const work = mkdtempSync(join(tmpdir(), 'lab-diagrams-'))
 const page = join(work, 'index.html')
 writeFileSync(
   page,
@@ -43,7 +55,8 @@ writeFileSync(
       lineColor: '#5b4a3f',
       edgeLabelBackground: '#ffffff',
     },
-    flowchart: { htmlLabels: true, nodeSpacing: 28, rankSpacing: 56, wrappingWidth: 420 },
+    htmlLabels: ${!SVG},
+    flowchart: { htmlLabels: ${!SVG}, nodeSpacing: 28, rankSpacing: ${SVG ? 24 : 56}, padding: ${SVG ? 8 : 15}, wrappingWidth: 420 },
   })
   window.draw = async (source) => {
     const { svg } = await mermaid.render('diagram' + Date.now(), source)
@@ -51,17 +64,24 @@ writeFileSync(
     // Mermaid sizes the SVG to its container (width 100%); draw it at the
     // size of its viewBox instead.
     const el = document.querySelector('#out svg')
-    const [, , w, h] = el.getAttribute('viewBox').split(/\\s+/).map(Number)
+    let [x, y, w, h] = el.getAttribute('viewBox').split(/\\s+/).map(Number)
+    if (${SVG}) {
+      // The webp gets its margin and white ground from #out; an SVG file
+      // carries its own, so it stays readable on the site's dark theme.
+      ;[x, y, w, h] = [x - 16, y - 16, w + 32, h + 32]
+      el.setAttribute('viewBox', [x, y, w, h].join(' '))
+      el.style.backgroundColor = '#fff'
+    }
     el.setAttribute('width', w)
     el.setAttribute('height', h)
     el.style.maxWidth = 'none'
     const r = document.getElementById('out').getBoundingClientRect()
-    return { width: Math.ceil(r.width), height: Math.ceil(r.height) }
+    return { width: Math.ceil(r.width), height: Math.ceil(r.height), svg: el.outerHTML }
   }
 </script>`,
 )
 
-const profile = mkdtempSync(join(tmpdir(), 'edge-lab12-diagrams-'))
+const profile = mkdtempSync(join(tmpdir(), 'edge-lab-diagrams-'))
 const edge = spawn(EDGE, [
   '--headless=new',
   '--remote-debugging-port=0',
@@ -108,15 +128,21 @@ await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1200, dev
 await cdp('Page.navigate', { url: pathToFileURL(page).href })
 await new Promise((r) => setTimeout(r, 1500))
 
-for (const file of readdirSync(HERE).filter((f) => f.endsWith('.mmd')).sort()) {
-  const source = readFileSync(join(HERE, file), 'utf8')
+for (const file of readdirSync(SRC).filter((f) => f.endsWith('.mmd')).sort()) {
+  const source = readFileSync(join(SRC, file), 'utf8')
   const r = await cdp('Runtime.evaluate', {
     expression: `draw(${JSON.stringify(source)})`,
     awaitPromise: true,
     returnByValue: true,
   })
   if (r.exceptionDetails) throw new Error(`${file}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`)
-  const { width, height } = r.result.value
+  const { width, height, svg } = r.result.value
+  if (SVG) {
+    const name = file.replace(/\.mmd$/, '.svg')
+    writeFileSync(join(OUT, name), svg + '\n')
+    console.log(`${name}: ${width}x${height} CSS px`)
+    continue
+  }
   const { data } = await cdp('Page.captureScreenshot', {
     format: 'webp',
     quality: 92,
