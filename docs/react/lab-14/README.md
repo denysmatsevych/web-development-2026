@@ -5,11 +5,12 @@
 | `/react/labs/lab-14/` | `src/content/labs/react/uk/lab-14.md` | the handout: the educational server's requests and the three tabs (§4), a walkthrough of ЛР-13's blog with the same three tabs on a Mock Service Worker server (§4.3: the `fetch` tab with `ignore`, the Axios tab, the TanStack Query tab with `useQuery` and one `useMutation`, five probes and a comparison table), four tasks in numbered steps on ЛР-13's cinema (§4.4 the fetch tab: an API client on `fetch` and hooks on `useEffect`, §4.5 the Axios tab: the same contract on Axios, §4.6 the TanStack Query tab, §4.7 its booking as a mutation), the AI rule, checks and Vercel (§4.8); +1 point: the React Router tab, with route loaders and a booking action (§4.9); report, defence |
 | `/uk/react/starters/lab-14.zip` | `starters/react/lab-14/` | the starter: ЛР-13's reference solution with its data on the educational server (`server/`), a «Запити через» tab panel above every page, pages that take their data hooks from `useApi()`, naive hooks for the fetch and Axios tabs, client stubs, query-hook stubs, loader-hook stubs with a given booking `useFetcher` bridge and `loaders.js`'s `inLoaderTab` and `settle`, the blog in `example/`, the given tests in `tests/` (the §4.9 ones in their own Vitest project), unpacked by students into `react-labs/lab-14/` |
 | `/uk/react/labs/lab-14/result.webp` | the reference solution | «Розклад» in the TanStack Query tab (of four) with a day chosen and React Query Devtools open at 1280 px, in the handout's §1 |
-| `/uk/react/labs/lab-14.pdf` | built from the handout | the downloadable handout, 26 pages |
+| `/uk/react/labs/lab-14.pdf` | built from the handout | the downloadable handout, 32 pages |
 
-The PDF was built on 2026-11-30, after the instructor's review on localhost
-and the PR review's fixes. It predates §4.9: rebuild it once the extra task
-is reviewed.
+The PDF was first built on 2026-11-30, after the instructor's review on
+localhost and the PR #87 review's fixes, and rebuilt the same day with §4.9
+after the PR #88 review: 32 pages, the §4.9 table within the text width, no
+line past the right margin.
 
 `solution/` holds the instructor's material (gitignored): `stages/`, one
 folder per task (`4.4-fetch-tab` … `4.7-mutation`, `4.9-loader-tab`), each
@@ -235,6 +236,26 @@ defence, as with ЛР-12's extra task.
   for «Розклад», `tickets`); the tests don't depend on field names. It
   fits at 1280 px, scrolls in its own box at 390 px, and fits the A4 text
   width in a trial PDF.
+
+## Fixed after the PR #88 review (2026-11-30)
+
+- **The tab panel reruns the loaders only on a real switch.** A click on
+  the selected «React Router» tab, or Home / End landing on it, called
+  `revalidate()` and sent the page's requests again; `select` in
+  `ApiTabs.jsx` now returns when the tab doesn't change. Checked on the
+  reference with a temporary test: a click and End on the selected tab send
+  no request, and fetch → React Router still loads the day again.
+- **`npx vitest run` runs both test projects, 80 tests.** ЛР-10–12 used it
+  as the check, so the starter README and §4.8 step 1 say that it also
+  runs §4.9's 14 tests, which fail without §4.9, and that the main part is
+  checked with `npm test -- --run`.
+- **The booking bridge's comment** says that, like the callbacks passed to
+  `useMutation`'s `mutate` (§4.7), `onSuccess` and `onError` don't run if
+  the page unmounts before the booking ends (another tab chosen during
+  «Бронюємо…»); the booking itself completes. Left as a documented
+  limitation, the same as in the TanStack Query tab.
+- **The plan's summary** marks «there is no extra task» as superseded.
+- **The PDF was rebuilt** with §4.9 (see the table above).
 
 ## Verified
 
