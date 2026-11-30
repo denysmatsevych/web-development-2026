@@ -63,7 +63,7 @@ afterEach(() => {
 // Відкриває сайт за адресою url, як src/app/App.jsx, але з роутером у
 // пам'яті замість адресного рядка браузера й без панелі навчального
 // сервера. tab — вкладка панелі над сторінкою: 'fetch' (за замовчуванням),
-// 'axios' чи 'query'. Повертає й роутер: у router.state.location тест
+// 'axios', 'query' чи 'loader'. Повертає й роутер: у router.state.location тест
 // читає шлях і query, а router.navigate(-1) — кнопка «Назад».
 export function renderApp(url = '/', { tab = 'fetch' } = {}) {
   localStorage.setItem('api-tab', tab)

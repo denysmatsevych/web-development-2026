@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { msw } from 'msw/vite'
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,5 +13,21 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './tests/setup.js',
+    // Дві групи тестів: main — тести основної частини, §4.4–4.7 і ЛР-13
+    // (npm test), loader — тести вкладки React Router з §4.9
+    // (npm run test:loader).
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'main',
+          exclude: [...configDefaults.exclude, 'tests/loader.test.jsx'],
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'loader', include: ['tests/loader.test.jsx'] },
+      },
+    ],
   },
 })

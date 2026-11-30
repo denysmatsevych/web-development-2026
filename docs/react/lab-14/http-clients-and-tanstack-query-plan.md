@@ -1082,7 +1082,8 @@ prototype is in `solution/prototype/`; its results are in
 4. **A walkthrough on ЛР-13's blog,** with its posts and comments on the
    same kind of server.
 5. **No extra task:** 1 point after the defence; current work can still
-   reach 72.
+   reach 72. (Superseded on 2026-11-30 by §4.9, the React Router tab, +1;
+   see [README.md](README.md) → «Extra task».)
 
 **Proposed in this plan:**
 
