@@ -13,6 +13,12 @@
 // are SVG text (no HTML labels, which an <img> may not draw), so a bold name
 // is a Markdown string: A["`**Name**` …"].
 //
+// An SVG's boxes are sized to its text as Edge measures it here, but the
+// text is drawn later in the reader's own fonts. So the SVG is laid out in
+// Arial, which macOS has and Linux replaces with the same-width Liberation
+// Sans (Segoe UI exists only on Windows), and its boxes get spare room for
+// a wider font.
+//
 // mermaid.min.js comes from the `mermaid` package (dist/mermaid.min.js),
 // installed anywhere outside the repository: the site doesn't depend on it.
 // Node starts headless Edge; a shell that doesn't let Node start other
@@ -47,7 +53,7 @@ writeFileSync(
     startOnLoad: false,
     theme: 'base',
     themeVariables: {
-      fontFamily: 'Segoe UI, Arial, sans-serif',
+      fontFamily: '${SVG ? 'Arial, sans-serif' : 'Segoe UI, Arial, sans-serif'}',
       fontSize: '15px',
       primaryColor: '#ffffff',
       primaryBorderColor: '#8a7a6d',
@@ -56,7 +62,7 @@ writeFileSync(
       edgeLabelBackground: '#ffffff',
     },
     htmlLabels: ${!SVG},
-    flowchart: { htmlLabels: ${!SVG}, nodeSpacing: 28, rankSpacing: ${SVG ? 24 : 56}, padding: ${SVG ? 8 : 15}, wrappingWidth: 420 },
+    flowchart: { htmlLabels: ${!SVG}, nodeSpacing: 28, rankSpacing: ${SVG ? 24 : 56}, padding: ${SVG ? 12 : 15}, wrappingWidth: 420 },
   })
   window.draw = async (source) => {
     const { svg } = await mermaid.render('diagram' + Date.now(), source)
@@ -75,7 +81,9 @@ writeFileSync(
     el.setAttribute('width', w)
     el.setAttribute('height', h)
     el.style.maxWidth = 'none'
-    const r = document.getElementById('out').getBoundingClientRect()
+    // A webp is a screenshot of #out (the SVG and its padding); an SVG file
+    // is the SVG alone, so its size is the one to report.
+    const r = (${SVG} ? el : document.getElementById('out')).getBoundingClientRect()
     return { width: Math.ceil(r.width), height: Math.ceil(r.height), svg: el.outerHTML }
   }
 </script>`,
