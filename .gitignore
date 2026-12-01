@@ -25,6 +25,10 @@ Thumbs.db
 __pycache__/
 *.pyc
 
+# Answer keys of answer-choice tasks (shown on lab pages by the dev server
+# only), ignored for every lab, even one whose solution/ is not ignored yet
+docs/**/solution/answers.json
+
 # Lab 7 — reference mockup source (instructor-only; see docs/web/lab-7/README.md)
 docs/web/lab-7/mockup/
 
@@ -88,5 +92,5 @@ docs/react/lab-13/solution/
 # React Lab 14 — prototype clients, queries and probes (instructor-only: they solve every task)
 docs/react/lab-14/solution/
 
-# React Lab 15 — prediction answer key, fix stages and expected logs (instructor-only: they answer every task)
+# React Lab 15 — answer key (answers.json), the first build's starter, stages and expected logs (instructor-only: they answer every task)
 docs/react/lab-15/solution/

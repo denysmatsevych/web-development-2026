@@ -5,7 +5,7 @@
 | `/react/labs/lab-12/` | `src/content/labs/react/uk/lab-12.md` | the handout: useful links instead of theory, five code challenges on ЛР-11's order queue (§4.3 a board column that takes its cards as `children`, §4.4 the queue and `dispatch` in two contexts provided from `App`, §4.5 a `QueueProvider` with `useQueue` and `useQueueDispatch`, §4.6 the opened order's id moved down into a `QueuePanel`, so `App` holds no state, §4.7 a café stop-list in its own context), two data flow diagrams (the starter and the end state), two tables of renders from React DevTools' Profiler, the AI rule, checks and Vercel (§4.8), +2 points for the queue in a Zustand store, learned from Zustand's docs (§4.9); report, defence |
 | `/uk/react/labs/lab-12.pdf` | built from the handout | the downloadable handout |
 | `/uk/react/starters/lab-12.zip` | `starters/react/lab-12/` | the starter with stubs and the given tests, unpacked by students into `react-labs/lab-12/` |
-| `/uk/react/labs/lab-12/data-flow-start.webp`, `data-flow-end.webp` | `diagrams/*.mmd`, rendered by `diagrams/render.mjs` | the §4 intro's data flow diagrams |
+| `/uk/react/labs/lab-12/data-flow-start.webp`, `data-flow-end.webp` | `diagrams/*.mmd`, rendered by `../render-diagrams.mjs` | the §4 intro's data flow diagrams |
 | `/uk/react/labs/lab-12/result.webp` | the reference solution | the page at 1280 px with «вівсяне» on the stop-list, № 44 and № 46 marked, and a draft in the form, in the handout's §1 |
 
 `solution/` holds the instructor's material (gitignored): `stages/`, one
@@ -102,7 +102,7 @@ was pushed on 2026-11-26.
   §4.5 leaves it to the student. The site shows a ```` ```mermaid ```` block
   as code, so the diagrams are webp images rendered from
   `diagrams/data-flow-start.mmd` and `data-flow-end.mmd` by
-  `diagrams/render.mjs` (Mermaid 12.3 from a scratch install, headless Edge,
+  `../render-diagrams.mjs lab-12` (Mermaid 12.3 from a scratch install, headless Edge,
   2× scale; 839 and 879 CSS px wide). Their alt texts list every arrow.
 - **A new render table** in `MEASUREMENTS.md`, what renders on opening
   «Деталі», after §4.5 and after §4.6. The §4 intro defines a render in a
@@ -144,7 +144,7 @@ Verified the same day, in a scratch `react-labs` workspace with the
 packages above: the stages pass 10, 13, 16, 22, 24 and 29 of 29 and the
 Zustand stage 29 of 29, with ESLint, Prettier and the build passing at each;
 every wrong variant fails at least one test of its own challenge
-(`solution/README.md`); `render.mjs` drew the end diagram at 879 × 1145 CSS
+(`solution/README.md`); `render-diagrams.mjs` drew the end diagram at 879 × 1145 CSS
 px and the start diagram byte-identical to the published one; `npm run
 check` and `npm run build` pass, and the page loads the new diagram under
 the base path. `lab-12.zip` was rebuilt after the test change was

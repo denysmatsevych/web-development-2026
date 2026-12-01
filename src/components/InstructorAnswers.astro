@@ -1,0 +1,132 @@
+---
+/**
+ * InstructorAnswers — the answer key of a lab's answer-choice tasks, shown
+ * on the lab page in the dev server only. Render it under
+ * `import.meta.env.DEV`: the production build never reads the key.
+ *
+ * The key is `docs/<course docs folder>/<lab slug>/solution/answers.json`,
+ * a gitignored file, so it reaches neither the repository nor the site:
+ *
+ *   { "1.5": { "answer": "А", "explanation": "Перший клік: …" } }
+ *
+ * A task is a heading that starts with «Завдання <number>» / «Task <number>»,
+ * followed by a paragraph that starts with «Варіанти відповіді» / «Answer
+ * options» and the list of options. `answer` is the option's letter
+ * as the option's text starts with it («А.», «Б.»… or "A.", "B."…). It is
+ * matched against that text, not counted by position, because Cyrillic А, В
+ * and Latin A, B look alike: a Latin "B" typed for «В» would otherwise mark
+ * «Б». The script marks that option and adds the explanation under the
+ * list; a task without a key entry, or whose letter starts no option, gets a
+ * warning box, a key entry without a task a console warning.
+ */
+import type { Course } from '@/data/courses';
+
+interface Props {
+  course: Course;
+  /** Lab slug — the lab's folder under the course docs folder. */
+  slug: string;
+}
+
+// `import.meta.env.DEV` is `false` in a build, so the bundler drops the
+// glob there and never reads a key, even one present on the building machine.
+const keys: Record<string, () => Promise<string>> = import.meta.env.DEV
+  ? import.meta.glob<string>('/docs/*/*/solution/answers.json', { query: '?raw', import: 'default' })
+  : {};
+
+const { course, slug } = Astro.props;
+const load = keys[`/docs/${course.docsFolder ?? course.slug}/${slug}/solution/answers.json`];
+const key = load ? await load() : null;
+---
+
+{
+  key && (
+    <>
+      <script is:inline type="application/json" id="instructor-answers" set:html={key} />
+      <style is:inline>
+        .instructor-answer {
+          outline: 2px solid #16a34a;
+          outline-offset: 2px;
+          border-radius: 0.25rem;
+          background: color-mix(in srgb, #16a34a 14%, transparent);
+        }
+        .instructor-note {
+          margin: 0.75rem 0 1.25rem;
+          padding: 0.75rem 1rem;
+          border: 2px dashed #16a34a;
+          border-radius: 0.5rem;
+        }
+        .instructor-note--missing {
+          border-color: #dc2626;
+        }
+        .instructor-note p {
+          margin: 0.25rem 0;
+        }
+      </style>
+      <script is:inline>
+        (function () {
+          var key = JSON.parse(document.getElementById('instructor-answers').textContent);
+          var seen = {};
+
+          function note(text, missing) {
+            var box = document.createElement('aside');
+            box.className = 'instructor-note' + (missing ? ' instructor-note--missing' : '');
+            var label = document.createElement('p');
+            label.innerHTML = '<strong></strong>';
+            label.firstChild.textContent = 'Лише в npm run dev';
+            box.appendChild(label);
+            String(text)
+              .split(/\n\s*\n/)
+              .forEach(function (part) {
+                var p = document.createElement('p');
+                p.textContent = part;
+                box.appendChild(p);
+              });
+            return box;
+          }
+
+          function taskOf(el) {
+            for (var node = el.previousElementSibling; node; node = node.previousElementSibling) {
+              if (/^H[2-6]$/.test(node.tagName)) {
+                var m = node.textContent.trim().match(/^(?:Завдання|Task)\s+(\d+(?:\.\d+)*)/);
+                return m ? m[1] : null;
+              }
+            }
+            return null;
+          }
+
+          document.querySelectorAll('.doc-content p').forEach(function (p) {
+            if (!/^(?:Варіанти відповіді|Answer options)/.test(p.textContent.trim())) return;
+            var list = p.nextElementSibling;
+            if (!list || (list.tagName !== 'UL' && list.tagName !== 'OL')) return;
+            var task = taskOf(p);
+            if (!task) return;
+            seen[task] = true;
+            var entry = key[task];
+            var item = entry
+              ? Array.prototype.find.call(list.querySelectorAll(':scope > li'), function (li) {
+                  return li.textContent.trim().indexOf(entry.answer + '.') === 0;
+                })
+              : null;
+            if (!item) {
+              list.after(
+                note(
+                  entry
+                    ? 'Відповідь «' + entry.answer + '» з answers.json не відповідає жодному варіанту завдання ' + task + '.'
+                    : 'Немає правильної відповіді для завдання ' + task + ' в answers.json.',
+                  true,
+                ),
+              );
+              return;
+            }
+            item.classList.add('instructor-answer');
+            list.after(note('Правильна відповідь: ' + entry.answer + (entry.explanation ? '\n\n' + entry.explanation : '')));
+          });
+
+          Object.keys(key).forEach(function (task) {
+            if (!seen[task]) console.warn('answers.json: завдання ' + task + ' немає на сторінці');
+          });
+        })();
+      </script>
+    </>
+  )
+}

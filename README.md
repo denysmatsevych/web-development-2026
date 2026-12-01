@@ -54,7 +54,7 @@ src/
 │             LabLayout (lab reading shell: article + "on this page" rail)
 ├─ components/ SiteHeader/Footer · ThemeToggle · deck (Slide, DeckChrome, RichText) ·
 │               lab (LabHeader, AcceptanceChecklist, PricingMockup, MockupLightbox,
-│                    CourtlyMockup, CourtlyCompare) · OnThisPage, PrevNext, Breadcrumbs
+│                    CourtlyMockup, CourtlyCompare, InstructorAnswers) · OnThisPage, PrevNext, Breadcrumbs
 ├─ data/
 │  ├─ site.ts                     contact destination + course-relative section definitions
 │  ├─ courses.ts                  course registry
@@ -195,7 +195,10 @@ exhaustive list here.
 Each course has its own folder under `docs/`: `docs/web/` for the
 `web-development` course and `docs/react/` for `react`. A course folder holds
 the course plan, the course's guides and build scripts, and one `lab-N/`
-folder per lab that needs instructor notes or tooling. Docs that serve every
+folder per lab that needs instructor notes or tooling. Instructor-only
+material goes in the lab's gitignored `solution/`; its `answers.json` is the key of the lab's
+answer-choice tasks, which the dev server shows on the lab page (format in
+`src/components/InstructorAnswers.astro`). Docs that serve every
 course (`docs/agents/`, the deck guide, site-wide plans) stay at the top of
 `docs/`.
 
