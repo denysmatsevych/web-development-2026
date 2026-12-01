@@ -3,6 +3,7 @@
 | Route | Source | What it is |
 | --- | --- | --- |
 | `/react/labs/lab-15/` | `src/content/labs/react/uk/lab-15.md` | the handout: how to do the tasks and the AI rule (§4.1), Part 1 (tasks 1.1–1.9 on the rendering process, §4.2), Part 2 (tasks 2.1–2.11 on reconciliation, the choice of a fix and React Compiler, §4.3); the oral defence, which replaces the report, and criteria |
+| `/uk/react/labs/lab-15.pdf` | the handout, built by `python docs/web/build-handout.py lab-15 react` | the PDF the handout's `handout:` field links to |
 | `/uk/react/labs/lab-15/task-2-5-*.svg` | `diagrams/*.mmd`, rendered by `node docs/react/render-diagrams.mjs lab-15 <mermaid.min.js> --svg` | task 2.5's trees: the code's (`start`) and one per option (`a`–`d`) |
 
 The lab has no starter and no tests. Each task is a heading, a condition, the
@@ -61,7 +62,5 @@ On 2026-11-30 and 2026-12-01:
   (which ones report `react-hooks/immutability` is in `solution/README.md`).
 - The dev server marks the key's option on every task; `npm run build` output
   has no trace of the key.
-- The PDF (`public/uk/react/labs/lab-15.pdf`) is built from the handout with
-  `docs/web/build-handout.py`.
 - Not checked: a timed dry run by someone who hasn't seen the answers.
 - Not built: the English translation.
