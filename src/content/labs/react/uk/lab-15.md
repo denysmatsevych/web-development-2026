@@ -628,7 +628,9 @@ export default function IndexKeyList() {
 
   return (
     <>
-      <button onClick={() => setNames(names.slice(1))}>Видалити перший</button>
+      <button onClick={() => setNames(names.slice(1))}>
+        Видалити перший
+      </button>
       <ul>
         {names.map((name, index) => (
           <Item key={index} name={name} />
@@ -689,7 +691,11 @@ export default function SamePositionOtherWrapper() {
   const [pro, setPro] = useState(true);
   const [framed, setFramed] = useState(false);
 
-  const counter = pro ? <Counter label="Pro" /> : <Counter label="Basic" />;
+  const counter = pro ? (
+    <Counter label="Pro" />
+  ) : (
+    <Counter label="Basic" />
+  );
 
   return (
     <>
@@ -790,7 +796,8 @@ export default function NotePage() {
   return (
     <main>
       <label>
-        Нотатка <input value={note} onChange={(e) => setNote(e.target.value)} />
+        Нотатка
+        <input value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <p>Символів: {note.length}</p>
       <SlowList />
@@ -830,7 +837,9 @@ export default function ThemedPage() {
 
   return (
     <div className="themed" data-theme={theme}>
-      <button onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+      <button
+        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      >
         Тема: {theme === "light" ? "світла" : "темна"}
       </button>
       <SlowList />
@@ -1037,7 +1046,9 @@ export default function EditableList() {
 
   return (
     <>
-      <button onClick={() => setItems(items.slice(1))}>Видалити перший</button>
+      <button onClick={() => setItems(items.slice(1))}>
+        Видалити перший
+      </button>
       <button onClick={addFirst}>Додати на початок</button>
       <ul>
         {items.map((item, index) => (
@@ -1141,7 +1152,8 @@ export default function NotePage() {
   return (
     <main>
       <label>
-        Нотатка <input value={note} onChange={(e) => setNote(e.target.value)} />
+        Нотатка
+        <input value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <p>Символів: {note.length}</p>
       <SlowList />
