@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `/react/labs/lab-17/` | `src/content/labs/react/uk/lab-17.md` | the handout: a worked example of Vitest, React Testing Library, `user-event`, `vi.fn` and an axe check on `StarRating` (§4.3), Task 1 — the student's own tests in four files, checked by eight broken copies (§4.4), Task 2 — the app migrated to strict TypeScript under those tests in seven numbered steps (§4.5), checks and Vercel (§4.6); +1 point: CI/CD in GitHub Actions with a Vercel CLI deploy (§4.7); report, defence |
 | `/uk/react/starters/lab-17.zip` | `starters/react/lab-17/` | the starter: «Бібліотека» in JavaScript, the Mock Service Worker server, the axe helper, the worked example and its tests, the given runtime and type tests for Task 2, the broken copies and their runner, unpacked by students into `react-labs/lab-17/` |
-| `/uk/react/labs/lab-17/result.webp` | the reference solution | the page at 1280 px with two favourites and the form's three errors, in the handout's §1 |
+| `/uk/react/labs/lab-17/result.webp` | the reference solution | the page at 1280 px with two favourites in view («Місто», «Чарівник Земномор'я») and the form's three errors, in the handout's §1 |
 
 No PDF yet: it is built after the instructor's review on localhost (then
 the `handout:` field).
@@ -86,7 +86,10 @@ Vite and Vitest strip their types. Twelve books, three per genre (`novel`,
   invoked from the subdirectory» (for `link --repo`); nothing settles it
   for Root Directory projects (see **Open**). The starter's `.gitignore`
   still lists `.vercel`. Actions are `actions/checkout@v7` and
-  `actions/setup-node@v7` (latest majors on 2026-12-07), Node `lts/*`.
+  `actions/setup-node@v7` (latest majors on 2026-12-07), Node `lts/*` in
+  both jobs, so `vercel build` runs on the Node the checks passed on. The
+  `check` job also runs `format:check`, which §4.6 and the criteria grade
+  (not in the plan's list).
 - **Commits** (§4.6): one per test file, an optional
   `test: catch every broken version`, then `build:` (steps 1–4), `feat:`
   (step 5), `refactor:` (step 6), `test:` (step 7), and an optional
