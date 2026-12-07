@@ -140,11 +140,15 @@ books loaded from `/api/books`, a search field and a genre filter, an «В
 ```
 lab-17/
   index.html
-  package.json          scripts: dev, build, lint, test, check:tests, format
-  vite.config.js        React plugin, `@/` → `src/`, Vitest config (two projects, see below)
+  package.json          scripts: dev, build, lint, test, test:given, check:tests, format
+  vite.config.ts        React plugin, `@/` → `src/`, Vitest config (three projects, see below); given in TypeScript
   eslint.config.js      the JS config from earlier labs
+  jsconfig.json         `@/*` paths for the editor, as in ЛР-10/14; deleted in step 2 of Task 2
+  tsconfig.test.json    given: extends tsconfig.app.json, adds `tests/` minus `tests/example/`; used only by `test:types` (unused until Task 2)
+  .gitignore            create-vite's, plus `.vercel` (for §4.7's `vercel link`)
+  vercel.json           the SPA rewrite as in ЛР-14 (§4.7 adds `git.deploymentEnabled`)
   src/
-    main.jsx            starts the MSW worker in development, then renders <App />
+    main.jsx            starts the MSW worker (in production too, as in ЛР-14), then renders <App />
     App.jsx             query, genre and favourites state; renders the parts below
     api/books.js        fetchBooks(signal), sendSuggestion(data)
     hooks/useBooks.js   { status: 'loading' } | { status: 'error', message } | { status: 'success', books }, plus reload()
@@ -154,13 +158,13 @@ lab-17/
       BookList.jsx      <ul> of BookCard, or «Нічого не знайдено»
       BookCard.jsx      title (h3), author, year, genre, «В обране» button with aria-pressed
       SuggestionForm.jsx title, author, email; errors with aria-invalid + aria-describedby; pending state; «Дякуємо…» after success
-    server/             MSW handlers (given; books.json, the two endpoints)
+  server/               MSW handlers, given in TypeScript (browser.ts, handlers.ts, books.json), as ЛР-14's root server/
   example/
     StarRating.jsx      the worked example's component (not part of the app)
   tests/
-    setup.js            jest-dom, MSW server (listen / resetHandlers / close)
-    server.js           the MSW server for tests, exported for `server.use()`
-    axe.js              given helper: expectNoAxeViolations(container)
+    setup.ts            jest-dom, MSW server (listen / resetHandlers / close)
+    server.ts           the MSW server for tests, exported for `server.use()`
+    axe.ts              given helper: expectNoAxeViolations(container)
     example/StarRating.test.jsx   the worked example's tests
     api.test.ts         given runtime tests for Task 2 (fail on the starter)
     types.test-d.tsx    given type tests for Task 2 (fail on the starter)
@@ -173,17 +177,42 @@ The runtime shapes (the `status` union in `useBooks`, prop names, named
 exports) are already what the TypeScript version will need, so the migration
 adds types and changes no behaviour (decision 8).
 
+**Why the MSW worker also runs in production:** the deployed page has no
+other server for `/api/books`. Without the worker, Vercel would show only
+the error state, and §4.7's check of the production address would prove
+nothing. `main.jsx` starts it unconditionally, as ЛР-14's does.
+
+**Why `server/` is outside `src/` and given in TypeScript:** `src/` is what
+students migrate in Task 2, and the handlers aren't their work. Shipping
+them as `.ts` means `main.tsx` imports a typed module, so `tsc -b` needs no
+`allowJs` and doesn't report a TS7016 implicit-`any` import under `strict`.
+Before the migration, Vite and Vitest load the `.ts` files as they are, and
+the JavaScript `main.jsx` imports them without type checking. The same
+holds for the other given infrastructure: `vite.config.ts` (so the
+template's `tsconfig.node.json` has its input), `tests/setup.ts`,
+`tests/server.ts` and `tests/axe.ts` (so the TypeScript tests import typed
+modules). Only the worked example stays JavaScript and is excluded from
+`tsc`. The starter's ESLint config covers `.js`/`.jsx` only, so these
+files aren't linted until step 3 of Task 2.
+
 **Students write their tests next to the code** (`src/**/*.test.jsx`, later
 `.tsx`). The given tests stay in `tests/` and are never changed (ЛР-7's rule).
-Vitest has two projects. `student` covers `src/**`, and `given` covers
-`tests/**`, minus the type tests. `npm test` runs both, and `check:tests` runs
-only `student`.
+Vitest has three projects:
+
+- `student`: `src/**`;
+- `example`: `tests/example/**`;
+- `given`: `tests/api.test.ts`, the runtime test for Task 2.
+
+`npm test` runs `student` and `example`, so it can be green during Task 1.
+`npm run test:given` runs `given`, which fails until step 5 of Task 2, and
+`check:tests` runs only `student`. The type tests are no Vitest project:
+`test:types` runs them (see Task 2).
 
 ### The broken versions
 
 Each `checks/broken/N/` holds one file that replaces one app file, and a
 `meta.json` with `{ "replaces": "src/components/BookCard", "title": "BookCard" }`.
-A small Vite plugin in `vite.config.js` reads `process.env.BROKEN`. When it is
+A small Vite plugin in `vite.config.ts` reads `process.env.BROKEN`. When it is
 set, the plugin swaps the module whose resolved path, without its extension,
 matches `replaces`, so the swap works for `.jsx` before the migration and
 `.tsx` after it. Broken copies import the rest of the app through `@/…`, not
@@ -220,7 +249,9 @@ prototype confirms that each copy fails at least one reference test and that
 
 The runner stops after the first line if the student's tests fail on the
 real code («Тести мають проходити на справжньому коді»). It also stops with
-a message when the four required test files are missing (decision 10).
+a message when the four required test files are missing (decision 10). It
+looks for each file under either extension (`.js`/`.jsx` before Task 2,
+`.ts`/`.tsx` after step 7), so the check keeps working after the rename.
 
 ## The tasks
 
@@ -260,7 +291,8 @@ each broken version that was not caught. Each file ends with
 «**Коміт:**».
 
 «Крок завершено, коли…» for the task: `npm test` is green and `npm run
-check:tests` prints «Спіймано 8 з 8».
+check:tests` prints «Спіймано 8 з 8». `npm test` doesn't include
+`tests/api.test.ts`, which belongs to Task 2 and fails until then.
 
 **Rules for the tests** (decision 11): query by role, label or text, not by
 class or `data-testid`. `userEvent`, not `fireEvent`. No snapshots. Don't
@@ -276,25 +308,58 @@ before and after each step and can't tell an unfinished step (ЛР-10's
 lesson):
 
 1. **Packages.** `npm i -D typescript@~6.0.3 typescript-eslint` (the
-   handout explains in one sentence why not TypeScript 7). `@types/react`
-   and `@types/react-dom` are already in the starter.
+   handout explains in one sentence why not TypeScript 7). `@types/react`,
+   `@types/react-dom` and `@types/node` (for `vite.config.ts` in
+   `tsconfig.node.json`) are already in the starter.
 2. **`tsconfig`.** The handout prints `tsconfig.json`,
    `tsconfig.app.json` and `tsconfig.node.json` taken from create-vite
-   9.4's React TS template, with `strict: true` and `paths` for `@/*`. Each new option gets one plain sentence.
-3. **ESLint.** The handout shows the change to `eslint.config.js`:
-   `files: ['**/*.{ts,tsx}']`, `tseslint.configs.recommended`, plus three
-   rules: `@typescript-eslint/no-explicit-any` (already in recommended),
-   `@typescript-eslint/consistent-type-assertions` with `assertionStyle:
-'never'`, `@typescript-eslint/no-non-null-assertion` (decision 14).
+   9.4's React TS template, with `strict: true` and `paths` for `@/*`. Each
+   new option gets one plain sentence. Changes from the template:
+   - `tsconfig.app.json` includes `src`, `server` and `tests/setup.ts`.
+     `server` holds the given handlers that `main.tsx` imports. `setup.ts`
+     imports `@testing-library/jest-dom/vitest`, which brings the matcher
+     types (`toBeInTheDocument`, `toHaveAccessibleDescription`) to the
+     student's test files in `src/`. Without it, step 7 fails on every
+     matcher.
+   - `tsconfig.node.json` is the template's unchanged: its input is the
+     given `vite.config.ts`. With a `vite.config.js` it would have none,
+     and `tsc -b` would stop with TS18003 («No inputs were found»).
+   - The rest of `tests/` stays out of `tsc -b`, so that
+     `npm run typecheck` after each file in step 6 reports only the
+     student's files. The given type tests and `api.test.ts` are type-checked by
+     `test:types` through the given `tsconfig.test.json` (see below).
+
+   The step also deletes `jsconfig.json`: from now on `tsconfig.app.json`
+   holds the `@/*` paths.
+
+3. **ESLint.** The handout shows the change to `eslint.config.js`: a block
+   for `**/*.{ts,tsx}` with `tseslint.configs.recommended`, and a second
+   block for `src/**/*.{ts,tsx}` only, with the lab's rules (decision 14):
+   - `@typescript-eslint/no-explicit-any` (already in recommended);
+   - `@typescript-eslint/consistent-type-assertions` with
+     `assertionStyle: 'never'`;
+   - `@typescript-eslint/no-non-null-assertion`;
+   - `@typescript-eslint/ban-ts-comment` with `'ts-expect-error': true`,
+     because recommended allows `@ts-expect-error` with a description;
+   - `linterOptions: { noInlineConfig: true }`, because an
+     `// eslint-disable-next-line` comment would otherwise turn off all
+     of the above.
+
+   The second block covers `src/` only, so the given files in `tests/`
+   keep their `@ts-expect-error` lines and may use `as`.
+
 4. **Scripts.** `"typecheck": "tsc -b"`, `"build": "tsc -b && vite build"`,
-   `"test:types": "vitest --typecheck.only --run"`. Step done when
+   `"test:types": "vitest --typecheck.only --run"`. The starter doesn't
+   have them: TypeScript isn't installed before step 1. Step done when
    `npm run typecheck` runs and reports the `.ts` files' errors.
-5. **Types of the data.** `src/types.ts` with `Genre` (a union of four
-   literals) and `Book`, which comes from a Zod schema in `src/api/books.ts`
-   (`z.infer`). `fetchBooks` parses the response with the schema, because
-   `Response.json()` returns `any` and a return type alone would be an
-   unchecked promise. The given `tests/api.test.ts` passes once a malformed
-   book is rejected.
+5. **Types of the data.** `src/api/books.ts` holds `GenreSchema`
+   (`z.enum` with the four genres) and `BookSchema`. `src/types.ts`
+   exports `Genre` and `Book` as `z.infer` of the two schemas, so each type
+   has one source and the union can't drift from the schema. `fetchBooks`
+   parses the response with `BookSchema`, because `Response.json()` returns
+   `any` and a return type alone would be an unchecked promise. The given
+   `tests/api.test.ts` (`npm run test:given`) passes once a malformed book
+   is rejected.
 6. **Files, from the leaves up.** `filterBooks` → `BookCard` → `BookList` →
    `BookFilters` → `SuggestionForm` → `useBooks` → `App` → `main`. After each
    file: `npm run typecheck`, `npm test`. The handout says what each file
@@ -307,8 +372,8 @@ lesson):
    `tsc` reports.
 
 Done when: `npm run typecheck` 0 errors, `npm run lint` clean, `npm test`
-green (the student's tests, the example and `api.test.ts`), `npm run
-test:types` green, `npm run check:tests` still «Спіймано 8 з 8», and the
+green (the student's tests and the example), `npm run test:given` green
+(`api.test.ts`), `npm run test:types` green, `npm run check:tests` still «Спіймано 8 з 8», and the
 page works in the browser.
 
 **The given type tests** (`tests/types.test-d.tsx`, decision 16) check that
@@ -352,16 +417,20 @@ Steps (decision 4, details verified in the prototype):
    keep their Git integration.
 2. **Secrets.** A Vercel token (account settings → Tokens, with an expiry
    date), `vercel link` inside `lab-17/` to get `.vercel/project.json`
-   (`orgId`, `projectId`; `.vercel` is already in `.gitignore`), three
+   (`orgId`, `projectId`; the starter's `.gitignore` already lists `.vercel`), three
    repository secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
    `VERCEL_PROJECT_ID_LAB_17` (the suffix because the repository has one
    project per lab; Vercel's guide suggests this naming for monorepos).
 3. **The workflow** `.github/workflows/lab-17.yml` in the repository root:
    - `on: push` (branch `main`) and `pull_request`, both with
-     `paths: ['lab-17/**', '.github/workflows/lab-17.yml']`;
+     `paths: ['lab-17/**', 'package-lock.json', '.github/workflows/lab-17.yml']`.
+     `package-lock.json` is the root lockfile of the workspaces: step 1 of
+     Task 2 writes to it, and `npm ci` installs from it. The cost is a run
+     when another lab installs a package, which the handout states;
    - job `check`: checkout, `actions/setup-node` with npm cache, `npm ci`
      in the root (workspaces, one lockfile), then `-w lab-17`: `lint`,
-     `typecheck`, `test -- --run`, `test:types`, `check:tests`, `build`;
+     `typecheck`, `test -- --run`, `test:given -- --run`, `test:types`,
+     `check:tests`, `build`;
    - job `deploy`: `needs: check`, `if: github.event_name == 'push'`,
      `vercel pull --yes --environment=production`, `vercel build --prod`,
      `vercel deploy --prebuilt --prod`, with `env: VERCEL_ORG_ID,
@@ -390,18 +459,25 @@ merged pull request.
 
 ## How the checks work
 
-- **`npm test`**: Vitest projects `student` (`src/**`) and `given`
-  (`tests/**` without `*.test-d.tsx`). On the starter: the example passes,
-  `api.test.ts` fails (no schema), and there are no student tests yet.
+- **`npm test`**: Vitest projects `student` (`src/**`) and `example`
+  (`tests/example/**`). On the starter the example passes and there are no
+  student tests yet, so it is green.
+- **`npm run test:given`**: Vitest project `given` (`tests/api.test.ts`).
+  It fails on the starter (no schema) and passes after step 5 of Task 2.
+  §4.1 says so.
 - **`npm run check:tests`** (`checks/run.mjs`): runs `vitest run --project
 student` with no `BROKEN`, then with `BROKEN=1…8`. Each run is a separate
   process (about 2–3 s each, about 25 s in total; measured in the prototype).
   It prints Ukrainian lines only, no test names and no diffs.
-- **`npm run test:types`**: `vitest --typecheck.only --run` over
-  `tests/types.test-d.tsx`. It fails on the starter because the `.jsx` files
-  have no types. That is expected and stated in §4.1.
-- **`npm run typecheck`** and **`npm run lint`** after Task 2.
-- `tests/` and `checks/` never change; the handout says so.
+- **`npm run test:types`**: added in step 4 of Task 2, not in the starter.
+  `vitest --typecheck.only --run` over `tests/types.test-d.tsx`, with
+  `typecheck.tsconfig: './tsconfig.test.json'` in `vite.config.ts`.
+  Vitest's default would be `tsconfig.json`, which in the template lists no
+  files of its own, only references. It passes only after step 6.
+- **`npm run typecheck`** (also added in step 4) and **`npm run lint`**
+  after Task 2.
+- `tests/`, `checks/`, `server/`, `vite.config.ts` and `tsconfig.test.json`
+  never change; the handout says so.
 
 Approximate counts, fixed by the prototype: the example has 4 tests,
 `api.test.ts` 2, the type tests about 9 assertions, and the reference
@@ -417,20 +493,24 @@ with one axe check in SuggestionForm and App each). Reference tests go to
 - **All in class** except §4.7. An unfinished main part is made up like a
   missed class (ЛР-7 decision 10).
 - **No `any`, no `as` except `as const`, no `!`, no `@ts-` comments in
-  `src/`**, enforced by ESLint (no regex checker, unlike Web ЛР-12-13).
+  `src/`**, enforced by ESLint (no regex checker, unlike Web ЛР-12-13):
+  `ban-ts-comment` with `'ts-expect-error': true` and `noInlineConfig`, so
+  a description or an `eslint-disable` comment doesn't get around them
+  (step 3 of Task 2).
 
 ## ESLint in this lab
 
 - Starter: the JavaScript config from earlier labs, plus `checks/` in
   `globalIgnores`.
-- After step 3 of Task 2: a second config block for `**/*.{ts,tsx}` with
+- After step 3 of Task 2: a config block for `**/*.{ts,tsx}` with
   `tseslint.configs.recommended`, `eslint-plugin-react-hooks` and
-  `react-refresh` as before, and the three rules above. Verify that
+  `react-refresh` as before; then a block for `src/**/*.{ts,tsx}` only
+  with the lab's rules and `noInlineConfig` (step 3's list). Verify that
   `consistent-type-assertions` with `'never'` still allows `as const`, as its
   docs say. If it doesn't, drop `as const` from the reference and say so.
-- `tests/types.test-d.tsx` uses `@ts-expect-error` by design. ESLint's
-  `ban-ts-comment` allows `@ts-expect-error` with a description, and the
-  given file has descriptions.
+- `tests/types.test-d.tsx` uses `@ts-expect-error` by design. Outside
+  `src/`, recommended's `ban-ts-comment` allows `@ts-expect-error` with a
+  description, and the given file has descriptions.
 
 ## Design principles
 
@@ -467,6 +547,13 @@ it); step 7 of Task 2 (the test files stay `.jsx`; without `allowJs`, `tsc`
 skips them, and Vitest runs them as before);
 `SuggestionForm`'s axe check (App's remains).
 
+**Risk to the "low-to-medium" request:** students write their first tests
+(about 14 in 33 minutes) and then migrate nine files with three tsconfig
+files (27 minutes), with 6 minutes of slack. That may be as heavy as
+ЛР-13/14. If the dry run confirms it, the instructor decides between taking
+the cuts above as the default and shipping the tsconfig files as given
+files instead of printing them in step 2 (see **Open**).
+
 ## Handout: `src/content/labs/react/uk/lab-17.md`
 
 ЛР-14/15's structure and wording rules: the task first («У цьому завданні
@@ -502,7 +589,7 @@ plain definitions, no story frames, «Крок завершено, коли…»
    step, `needs`, secrets, why `--prebuilt`, why Git deployments are off
    here, why a workflow commit rebuilds every lab's project.
 7. **Критерії готовності**: `npm test` green, «Спіймано 8 з 8»,
-   `typecheck` / `lint` / `test:types` clean, deployed, defended. 1 point,
+   `test:given` / `typecheck` / `lint` / `test:types` clean, deployed, defended. 1 point,
    +1 for §4.7.
 
 ## Files to create or change
@@ -545,10 +632,23 @@ Prototype in the scratchpad before the handout is written:
    "incomplete" on its own, and say which in the helper's comment. Check
    that the helper's failure message names the rule, its help text and the
    element.
-3. **TypeScript toolchain.** TypeScript 6.0.3 + typescript-eslint 8.74 + ESLint 10. `tsc -b` with three tsconfig files. `vitest --typecheck.only` runs
-   the `.test-d.tsx` file with `tsc`. Each type test fails on the starter,
-   on the `any` variant and on a `Genre = string` variant.
-   `consistent-type-assertions: never` and `as const`.
+3. **TypeScript toolchain.** TypeScript 6.0.3 + typescript-eslint 8.74 +
+   ESLint 10. Points to confirm:
+   - `tsc -b` with three tsconfig files and the given `vite.config.ts`, no
+     TS18003;
+   - `main.tsx` imports the given `server/*.ts` with no TS7016;
+   - `tests/setup.ts` in `tsconfig.app.json` brings jest-dom's matcher
+     types to `src/**/*.test.tsx`; if not, `types` in `tsconfig.app.json`;
+   - `vitest --typecheck.only` with
+     `typecheck.tsconfig: './tsconfig.test.json'` checks
+     `types.test-d.tsx` and `api.test.ts`;
+   - each type test fails on the starter, on the `any` variant and on a
+     `Genre = string` variant;
+   - `consistent-type-assertions: never` and `as const`;
+   - in `src/`, `@ts-expect-error` with a description and an
+     `eslint-disable-next-line` comment are both errors;
+   - Vite and Vitest load the given `.ts` files before TypeScript is
+     installed (step 1 of Task 2).
 4. **`@testing-library/jest-dom` 8.0.0** (peer `vitest >=5 <6`; ЛР-14 used
    7.0.1): what changed, and that `toHaveAccessibleDescription` and
    `toBeInvalid` work.
@@ -569,7 +669,8 @@ Prototype in the scratchpad before the handout is written:
      4's alternative (Vercel's Git integration as CD + required check) and
      tell the instructor before writing §4.7.
 7. Starter: `npm run lint` clean, Prettier clean, `npm run build` passes,
-   `npm test` shows only `api.test.ts` failing. Zip = starter.
+   `npm test` green, `npm run test:given` failing on `api.test.ts` only.
+   Zip = starter.
 8. Site: `npm run check && npm run build`.
 9. Timed dry run by someone who hasn't seen the reference tests.
 
@@ -604,7 +705,9 @@ Proposed, need confirmation:
     mocking of `fetch`/`useBooks`, MSW for the integration test.
 12. axe through `axe-core` and a given helper, not `vitest-axe`/`jest-axe`.
 13. TypeScript 6.0.3, not 7, because of typescript-eslint.
-14. ESLint bans `any`, assertions except `as const`, and `!` in `src/`.
+14. ESLint bans `any`, assertions except `as const`, `!` and `@ts-`
+    comments in `src/`, with inline `eslint-disable` comments turned off
+    there.
 15. `Book` comes from a Zod schema with `z.infer`; `fetchBooks` parses the
     response; given `tests/api.test.ts` checks it at runtime.
 16. Given type tests (`tests/types.test-d.tsx`, `vitest --typecheck`) check
@@ -629,5 +732,7 @@ Proposed, need confirmation:
 - ЛР-19's content (decision 3), and with it ЛР-1's «TypeScript з'явиться в
   ЛР 19» (handout §4.2 and `docs/react/lab-1/README.md`).
 - Допоміжна 6, 7, 12: match them to the readings at build time.
+- Workload after the dry run (see **Timing**): the cuts as the default, or
+  the tsconfig files given instead of printed.
 - English translation: after the Ukrainian lab is merged, as with the other
   React labs (none translated yet).
