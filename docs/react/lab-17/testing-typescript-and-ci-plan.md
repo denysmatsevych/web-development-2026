@@ -141,12 +141,11 @@ books loaded from `/api/books`, a search field and a genre filter, an «В
 lab-17/
   index.html
   package.json          scripts: dev, build, lint, test, test:given, check:tests, format
-  vite.config.ts        React plugin, `@/` → `src/`, Vitest config (three projects, see below); given in TypeScript
+  vite.config.ts        React plugin, msw/vite ('worker-only', as in ЛР-14), `@/` → `src/`, the broken-version swap, Vitest config (four projects, see below); given in TypeScript
   eslint.config.js      the JS config from earlier labs
   jsconfig.json         `@/*` paths for the editor, as in ЛР-10/14; deleted in step 2 of Task 2
   tsconfig.test.json    given: extends tsconfig.app.json, adds `tests/` minus `tests/example/`; used only by `test:types` (unused until Task 2)
   .gitignore            create-vite's, plus `.vercel` (for §4.7's `vercel link`)
-  vercel.json           the SPA rewrite as in ЛР-14 (§4.7 adds `git.deploymentEnabled`)
   src/
     main.jsx            starts the MSW worker (in production too, as in ЛР-14), then renders <App />
     App.jsx             query, genre and favourites state; renders the parts below
@@ -158,7 +157,7 @@ lab-17/
       BookList.jsx      <ul> of BookCard, or «Нічого не знайдено»
       BookCard.jsx      title (h3), author, year, genre, «В обране» button with aria-pressed
       SuggestionForm.jsx title, author, email; errors with aria-invalid + aria-describedby; pending state; «Дякуємо…» after success
-  server/               MSW handlers, given in TypeScript (browser.ts, handlers.ts, books.json), as ЛР-14's root server/
+  server/               MSW handlers, given in TypeScript (browser.ts, handlers.ts, books.ts with the twelve books), as ЛР-14's root server/
   example/
     StarRating.jsx      the worked example's component (not part of the app)
   tests/
@@ -180,7 +179,10 @@ adds types and changes no behaviour (decision 8).
 **Why the MSW worker also runs in production:** the deployed page has no
 other server for `/api/books`. Without the worker, Vercel would show only
 the error state, and §4.7's check of the production address would prove
-nothing. `main.jsx` starts it unconditionally, as ЛР-14's does.
+nothing. `main.jsx` starts it unconditionally, as ЛР-14's does, and the
+`msw/vite` plugin in `'worker-only'` mode serves `mockServiceWorker.js` in
+development and copies it into `dist/` on build. The books are a `.ts`
+module, not JSON, so the handlers need no `resolveJsonModule`.
 
 **Why `server/` is outside `src/` and given in TypeScript:** `src/` is what
 students migrate in Task 2, and the handlers aren't their work. Shipping
@@ -197,16 +199,20 @@ files aren't linted until step 3 of Task 2.
 
 **Students write their tests next to the code** (`src/**/*.test.jsx`, later
 `.tsx`). The given tests stay in `tests/` and are never changed (ЛР-7's rule).
-Vitest has three projects:
+Vitest has four projects. With `test.projects` set, Vitest runs only these
+projects, not the root config, so each kind of test needs its own:
 
 - `student`: `src/**`;
 - `example`: `tests/example/**`;
-- `given`: `tests/api.test.ts`, the runtime test for Task 2.
+- `given`: `tests/api.test.ts`, the runtime test for Task 2;
+- `types`: the type tests. Its `typecheck` options are `enabled: true`,
+  `only: true`, `tsconfig: './tsconfig.test.json'` and
+  `include: ['tests/**/*.test-d.tsx']`.
 
 `npm test` runs `student` and `example`, so it can be green during Task 1.
 `npm run test:given` runs `given`, which fails until step 5 of Task 2, and
-`check:tests` runs only `student`. The type tests are no Vitest project:
-`test:types` runs them (see Task 2).
+`check:tests` runs only `student`. `npm run test:types` runs `types` and is
+added in step 4 of Task 2 (see **How the checks work**).
 
 ### The broken versions
 
@@ -349,7 +355,7 @@ lesson):
    keep their `@ts-expect-error` lines and may use `as`.
 
 4. **Scripts.** `"typecheck": "tsc -b"`, `"build": "tsc -b && vite build"`,
-   `"test:types": "vitest --typecheck.only --run"`. The starter doesn't
+   `"test:types": "vitest --project types --run"`. The starter doesn't
    have them: TypeScript isn't installed before step 1. Step done when
    `npm run typecheck` runs and reports the `.ts` files' errors.
 5. **Types of the data.** `src/api/books.ts` holds `GenreSchema`
@@ -373,8 +379,8 @@ lesson):
 
 Done when: `npm run typecheck` 0 errors, `npm run lint` clean, `npm test`
 green (the student's tests and the example), `npm run test:given` green
-(`api.test.ts`), `npm run test:types` green, `npm run check:tests` still «Спіймано 8 з 8», and the
-page works in the browser.
+(`api.test.ts`), `npm run test:types` green, `npm run check:tests` still
+«Спіймано 8 з 8», and the page works in the browser.
 
 **The given type tests** (`tests/types.test-d.tsx`, decision 16) check that
 the types exist and are not `any`, not how they are spelled:
@@ -470,10 +476,12 @@ student` with no `BROKEN`, then with `BROKEN=1…8`. Each run is a separate
   process (about 2–3 s each, about 25 s in total; measured in the prototype).
   It prints Ukrainian lines only, no test names and no diffs.
 - **`npm run test:types`**: added in step 4 of Task 2, not in the starter.
-  `vitest --typecheck.only --run` over `tests/types.test-d.tsx`, with
-  `typecheck.tsconfig: './tsconfig.test.json'` in `vite.config.ts`.
-  Vitest's default would be `tsconfig.json`, which in the template lists no
-  files of its own, only references. It passes only after step 6.
+  `vitest --project types --run`: the `types` project type-checks
+  `tests/types.test-d.tsx` through `tsconfig.test.json`, not Vitest's
+  default `tsconfig.json`, which in the template lists no files of its own,
+  only references. The project is in the starter's `vite.config.ts` but
+  runs only when named, so `npm test` never starts it before TypeScript is
+  installed. It passes only after step 6.
 - **`npm run typecheck`** (also added in step 4) and **`npm run lint`**
   after Task 2.
 - `tests/`, `checks/`, `server/`, `vite.config.ts` and `tsconfig.test.json`
@@ -639,21 +647,30 @@ Prototype in the scratchpad before the handout is written:
    - `main.tsx` imports the given `server/*.ts` with no TS7016;
    - `tests/setup.ts` in `tsconfig.app.json` brings jest-dom's matcher
      types to `src/**/*.test.tsx`; if not, `types` in `tsconfig.app.json`;
-   - `vitest --typecheck.only` with
-     `typecheck.tsconfig: './tsconfig.test.json'` checks
-     `types.test-d.tsx` and `api.test.ts`;
+   - the `types` project (`vitest --project types --run`) checks
+     `types.test-d.tsx` through `tsconfig.test.json`;
+   - a type error in `api.test.ts` also fails `test:types`: it is in
+     `tsconfig.test.json` but isn't a `*.test-d` file, so Vitest reports it
+     as a source error, which fails the run unless `ignoreSourceErrors` is
+     set; if it doesn't, add `api.test.ts` to the project's
+     `typecheck.include`;
    - each type test fails on the starter, on the `any` variant and on a
      `Genre = string` variant;
    - `consistent-type-assertions: never` and `as const`;
    - in `src/`, `@ts-expect-error` with a description and an
      `eslint-disable-next-line` comment are both errors;
    - Vite and Vitest load the given `.ts` files before TypeScript is
-     installed (step 1 of Task 2).
+     installed (step 1 of Task 2);
+   - the given `.ts` files (`server/`, `tests/*.ts`, `vite.config.ts`) are
+     clean under step 3's ESLint config, which lints them with
+     `tseslint.configs.recommended`.
 4. **`@testing-library/jest-dom` 8.0.0** (peer `vitest >=5 <6`; ЛР-14 used
    7.0.1): what changed, and that `toHaveAccessibleDescription` and
    `toBeInvalid` work.
 5. **MSW 3.0.9** in Vitest (`msw/node`) and in the browser (the worker setup
-   from ЛР-14), `server.use` for the 500 test.
+   from ЛР-14), `server.use` for the 500 test; `npm run build` puts
+   `mockServiceWorker.js` into `dist/`, and the deployed page loads the
+   books.
 6. **CI/CD on a throwaway `react-labs`-shaped repository** with a real
    Vercel Hobby account. Points to confirm:
    - `npm ci` at the root, then `-w lab-17` scripts;
