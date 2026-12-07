@@ -106,7 +106,9 @@ Vite and Vitest strip their types. Twelve books, three per genre (`novel`,
   request of step 5): a break + fix pull request has a net-zero diff, and
   `paths` on `push` uses a two-dot diff of `main`'s old and new head, so
   without a real change in `lab-17/` the workflow wouldn't run after the
-  merge.
+  merge. The `ci:` commit is pushed to `main` at the end of step 3, before
+  the branch: the workflow's first run (`check` + `deploy`) happens there,
+  and the pull request holds only the badge, the break and the fix.
 
 ## Verified (2026-12-07)
 
