@@ -64,7 +64,9 @@ rules are in [lab-7/custom-hooks-and-render-props-plan.md](lab-7/custom-hooks-an
 | ЛР 13 | `/react/labs/lab-13` | React Router's data mode, protected routes and lazy loading as four tasks in numbered steps with given Vitest tests, all in class, on a new cinema site with given pages: a walkthrough of each mechanism on a given blog in `example/`, read in both the data and the declarative mode, then the cinema's routes and shared layout with `NavLink` and a 404 under the header, the account's nested routes with `end`, middleware guards (`requireUser`, `guestOnly`) with `HydrateFallback` and a `redirectTo` checked by a given `safeRedirect`, lazy booking and tickets pages, a `MEASUREMENTS.md` of the build's files and of what a guest's browser downloads, `vercel.json` and deploy to Vercel; [lab-13/README.md](lab-13/README.md) |
 | ЛР 14 | `/react/labs/lab-14` | HTTP clients and TanStack Query as four tasks in numbered steps with given Vitest tests, all in class, on ЛР-13's cinema with its data moved behind an HTTP API answered by Mock Service Worker in the browser (also on Vercel, with a «Навчальний сервер» panel for delay, errors and a 409) and a tab panel above every page — fetch, Axios, TanStack Query — where the given pages stay the same and only the data hooks differ: a walkthrough of ЛР-13's blog with the same three tabs (`useEffect` with `fetch` and `ignore`, the same with Axios, `useQuery` and one `useMutation` that invalidates one key), then the fetch tab (an API client on `fetch` with a contract and hooks on `useEffect` with `AbortController`, a retry button and a booking with a pending state), the Axios tab (the same contract on Axios, checked by the same tests), the TanStack Query tab (cache defaults, a retry policy by status, a given key table, per-user tickets) and its booking as a mutation that invalidates tickets and sessions and handles a 409, deploy to Vercel; +1 point: a fourth tab, React Router, whose data comes from route loaders (with `Promise.all`, `request.signal`, `useRevalidator`) and whose booking is a route action the router revalidates after, with its own given tests; [lab-14/README.md](lab-14/README.md) |
 | ЛР 15 | `/react/labs/lab-15` | rendering, reconciliation and memoisation as 20 code-analysis tasks with four answer options each, all in class, no starter and no tests: nine on the rendering process (what triggers a render, the order of renders and effects, `children` made by a component that doesn't render, batching and snapshots, the same object against a copy, `<StrictMode>`, a ref read during render), three on `key` and position, six on choosing the change that removes extra work under a constraint (a slow list that renders on typing and on a theme switch, a memoised row with a new function prop, an expensive summary, index keys, a draft that survives a change of contact) and two on React Compiler (what it memoises, a component it skips for changing its prop); answers defended orally when the instructor calls the student, no report, the key shown on the page by the dev server only; no extra task; [lab-15/README.md](lab-15/README.md) |
-| ЛР 16–27 | not built | |
+| ЛР 16 | not built | |
+| ЛР 17 | `/react/labs/lab-17` | component tests and TypeScript, all in class, on a new small library app (a catalogue from a Mock Service Worker server, search, genre, favourites, a suggestion form): a worked example of Vitest, React Testing Library, `user-event`, `vi.fn` and an axe check on a star rating, then the student's own tests in four files (a pure filter, a card, the form, the whole app against the mock server with a server error and axe), checked by eight seeded broken copies of app files (`npm run check:tests`, «Спіймано 8 з 8»), then the app migrated to strict TypeScript under those tests in numbered steps (TypeScript 6.0 for typescript-eslint, three tsconfig files printed, ESLint banning `any`, `as`, `!` and `@ts-` comments in `src/`, the book type from a Zod schema with `z.infer`, given runtime and type tests), deploy to Vercel; +1 point: CI/CD in GitHub Actions (checks on push and pull request, a Vercel CLI deploy from `main` only after them, a red pull request run as proof); [lab-17/README.md](lab-17/README.md) |
+| ЛР 18–27 | not built | |
 
 Лекція 0 reads its topic slides from the **Теми презентацій** table below
 when the site is built. Keep that table's rows in their current shape: the
@@ -341,7 +343,7 @@ Rules stated under the table:
 - Every student defends at least 2 presentations; at most 4 count towards the
   total (20 points). Topics and order are agreed with the teacher.
 
-**Extra points in ЛР 4, ЛР 6, ЛР 10, ЛР 11, ЛР 12 and ЛР 14** (the teacher's decisions,
+**Extra points in ЛР 4, ЛР 6, ЛР 10, ЛР 11, ЛР 12, ЛР 14 and ЛР 17** (the teacher's decisions,
 not in the programme): in each, the main part gives the usual 1 point and the
 extra tasks more. ЛР 4's §4.7 gives 1 (2026-11-08); ЛР 6's §4.7, done in
 class, and §4.8, homework due by the defence, give 1 each (2026-11-12); ЛР
@@ -352,11 +354,13 @@ in a Zustand store, started in class once the main part is pushed and
 finished by the defence, gives 2, since students learn Zustand from its docs
 on their own (1 on 2026-11-24, 2 since 2026-11-26); ЛР 14's §4.9, the React
 Router tab with route loaders and an action, started once the main part is
-pushed and finished by the defence, gives 1 (2026-11-30). The programme
-counts 1 point per lab, so with them Part 1 can give 9 points rather than 6,
-Part 2 four more than its labs, and Part 3 one more. Extra points are a
-bonus above the 65 points for current work (settled 2026-11-08), so current
-work can reach 73; no other task gives way.
+pushed and finished by the defence, gives 1 (2026-11-30); ЛР 17's §4.7,
+CI/CD in GitHub Actions, started once the main part is pushed and finished
+by the defence, gives 1 (2026-12-07). The programme counts 1 point per lab,
+so with them Part 1 can give 9 points rather than 6, Part 2 four more than
+its labs, and Part 3 two more. Extra points are a bonus above the 65 points
+for current work (settled 2026-11-08), so current work can reach 74; no
+other task gives way.
 
 **Students on an individual plan** take another route, agreed with the
 teacher and not in the programme's table: instead of the labs and module
@@ -401,6 +405,15 @@ lecture when the decks are written:
   `Tabs` and its parts; ЛР 12 practises global state, prop drilling and the
   cost of re-renders. Lecture 3 should introduce context together with
   compound components.
+
+**TypeScript and CI/CD in ЛР 17, before their lecture and row.** The
+programme places «Інтеграція TypeScript у React-застосунки» in row 4.3 (ЛР
+19) and TypeScript with CI/CD (Vercel) in Лекція 8 (row 4.2). At the
+instructor's request ЛР 17 (row 3.7, testing) also migrates its app to
+TypeScript and has CI/CD in GitHub Actions as its +1 task, so both come
+before Лекція 8, from the readings. What ЛР 19 becomes is still open; until
+then ЛР 1's handout says «TypeScript з'явиться в ЛР 19» (§4.2) and
+[lab-1/README.md](lab-1/README.md) says the same.
 
 **React Router 8, not 7 (ЛР 13).** The programme names React Router v7
 (rows 3.1, 3.2, Lecture 5, Основна 3). ЛР 13 uses v8, current since
