@@ -94,3 +94,6 @@ docs/react/lab-14/solution/
 
 # React Lab 15 — answer key (answers.json), the first build's starter, stages and expected logs (instructor-only: they answer every task)
 docs/react/lab-15/solution/
+
+# React Lab 17 — reference TypeScript migration, reference tests, CI workflow and probes (instructor-only: they solve every task)
+docs/react/lab-17/solution/
