@@ -7,6 +7,7 @@ level: "3 курс, спеціальність «Комп'ютерні наук�
 format: "Індивідуально"
 duration: "2 академічні години (самостійна робота — 2 години)"
 updated: 2026-12-07
+handout: /uk/react/labs/lab-17.pdf
 ---
 
 > **Примітка щодо актуальності.** Документ підготовлено станом на 7 грудня
@@ -373,16 +374,22 @@ import { expectNoAxeViolations } from '../axe'
 
 describe('StarRating', () => {
   it('показує підпис і п’ять варіантів оцінки', () => {
-    render(<StarRating label="Оцінка книжки" value={null} onChange={vi.fn()} />)
+    render(
+      <StarRating label="Оцінка книжки" value={null} onChange={vi.fn()} />,
+    )
 
     const group = screen.getByRole('group', { name: 'Оцінка книжки' })
     expect(group).toBeInTheDocument()
     expect(screen.getAllByRole('radio')).toHaveLength(5)
-    expect(screen.getByRole('radio', { name: '1 з 5' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('radio', { name: '1 з 5' }),
+    ).toBeInTheDocument()
   })
 
   it('позначає оцінку, передану у value', () => {
-    render(<StarRating label="Оцінка книжки" value={4} onChange={vi.fn()} />)
+    render(
+      <StarRating label="Оцінка книжки" value={4} onChange={vi.fn()} />,
+    )
 
     expect(screen.getByRole('radio', { name: '4 з 5' })).toBeChecked()
     expect(screen.getByRole('radio', { name: '3 з 5' })).not.toBeChecked()
@@ -392,7 +399,11 @@ describe('StarRating', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(
-      <StarRating label="Оцінка книжки" value={null} onChange={onChange} />,
+      <StarRating
+        label="Оцінка книжки"
+        value={null}
+        onChange={onChange}
+      />,
     )
 
     await user.click(screen.getByRole('radio', { name: '3 з 5' }))
@@ -404,7 +415,9 @@ describe('StarRating', () => {
   it('обирає наступну оцінку стрілкою праворуч', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<StarRating label="Оцінка книжки" value={2} onChange={onChange} />)
+    render(
+      <StarRating label="Оцінка книжки" value={2} onChange={onChange} />,
+    )
 
     await user.tab()
     expect(screen.getByRole('radio', { name: '2 з 5' })).toHaveFocus()
@@ -650,9 +663,11 @@ describe('StarRating', () => {
    import { server } from '../tests/server'
 
    server.use(
-     http.get('/api/books', () => new HttpResponse(null, { status: 500 }), {
-       once: true,
-     }),
+     http.get(
+       '/api/books',
+       () => new HttpResponse(null, { status: 500 }),
+       { once: true },
+     ),
    )
    ```
 
@@ -991,9 +1006,11 @@ export function StarRating({ label, value, onChange }: StarRatingProps) {
    import { z } from 'zod'
 
    const ReviewSchema = z.object({ rating: z.number(), text: z.string() })
-   type Review = z.infer<typeof ReviewSchema> // { rating: number; text: string }
+   // Review — це { rating: number; text: string }
+   type Review = z.infer<typeof ReviewSchema>
 
-   const reviews = z.array(ReviewSchema).parse(data) // Review[] або помилка
+   // reviews має тип Review[]; якщо дані не відповідають схемі — помилка
+   const reviews = z.array(ReviewSchema).parse(data)
    ```
 
    `z.infer` створює тип зі схеми. Тип і перевірка описані в одному місці,
@@ -1165,13 +1182,14 @@ export function StarRating({ label, value, onChange }: StarRatingProps) {
 
 2. **Історія комітів.** Файли в `tests/`, `server/` і `checks/`, а також
    `vite.config.ts` і `tsconfig.test.json` не можна змінювати (§4.1).
-   Перевірте це: у корені репозиторію виконайте
+   Перевірте це: у теці `lab-17/` виконайте
 
    ```bash
-   git log --oneline -- lab-17/tests lab-17/server lab-17/checks lab-17/vite.config.ts lab-17/tsconfig.test.json
+   git log --oneline -- tests server checks
+   git log --oneline -- vite.config.ts tsconfig.test.json
    ```
 
-   Команда має показати лише один коміт — `chore: add lab 17 starter`.
+   Кожна команда має показати лише один коміт — `chore: add lab 17 starter`.
 
    Історія комітів роботи має бути такою:
 

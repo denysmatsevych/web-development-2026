@@ -5,9 +5,15 @@
 | `/react/labs/lab-17/` | `src/content/labs/react/uk/lab-17.md` | the handout: a worked example of Vitest, React Testing Library, `user-event`, `vi.fn` and an axe check on `StarRating` (§4.3), Task 1 — the student's own tests in four files, checked by eight broken copies (§4.4), Task 2 — the app migrated to strict TypeScript under those tests in seven numbered steps (§4.5), checks and Vercel (§4.6); +1 point: CI/CD in GitHub Actions with a Vercel CLI deploy (§4.7); report, defence |
 | `/uk/react/starters/lab-17.zip` | `starters/react/lab-17/` | the starter: «Бібліотека» in JavaScript, the Mock Service Worker server, the axe helper, the worked example and its tests, the given runtime and type tests for Task 2, the broken copies and their runner, unpacked by students into `react-labs/lab-17/` |
 | `/uk/react/labs/lab-17/result.webp` | the reference solution | the page at 1280 px with two favourites in view («Місто», «Чарівник Земномор'я») and the form's three errors, in the handout's §1 |
+| `/uk/react/labs/lab-17.pdf` | the handout, built by `python docs/web/build-handout.py lab-17 react` | the PDF the handout's `handout:` field links to (33 pages) |
 
-No PDF yet: it is built after the instructor's review on localhost (then
-the `handout:` field).
+Code lines in the PDF fit in about 75 characters, fewer inside a list item;
+a longer line wraps to column 0. The handout's copy of
+`tests/example/StarRating.test.jsx` is therefore Prettier's output at
+`--print-width 75`: the same code as the file (width 80), with other line
+breaks. Two lines still wrap: the badge URL in §4.7 and the runner's
+«НЕ спіймана» sample line in §4.4. Rebuild the PDF after every handout
+edit.
 
 The plan the lab was built from is
 [testing-typescript-and-ci-plan.md](testing-typescript-and-ci-plan.md).
@@ -158,7 +164,6 @@ Vite and Vitest strip their types. Twelve books, three per genre (`novel`,
   Root Directory and stops only `lab-17`'s Git deploys; the global-change
   builds of the other projects. If the root-directory combination fails,
   fall back to decision 4's alternative and tell the instructor.
-- The PDF and the `handout:` field, after the review on localhost.
 - Timed dry run (Timing in the plan): the cuts or given tsconfig files.
 - ЛР-19's content and ЛР-1's «TypeScript з'явиться в ЛР 19» (decision 3).
 - English translation, after the Ukrainian lab is merged.
