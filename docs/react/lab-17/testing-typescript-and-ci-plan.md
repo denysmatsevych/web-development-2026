@@ -1,8 +1,11 @@
 # Plan: React ЛР-17 «Тестування React-компонентів (Vitest, React Testing Library, axe) та інтеграція TypeScript»
 
-Status: proposed on 2026-12-07 on `docs/react-lab-17-plan`. Nothing is built
-yet. Decisions 1–5 are settled with the instructor; 6–24 are proposals that
-need confirmation before the build. Reference tests, the reference migration,
+Status: built on 2026-12-07 on `feat/react-lab-17`, with proposals 6–24
+taken as written when the instructor asked to start the build.
+[README.md](README.md) describes the lab as built and lists every change
+from this plan; where they differ, the README is right. Proposed on
+2026-12-07 on `docs/react-lab-17-plan`; decisions 1–5 were settled with the
+instructor before the plan was written. Reference tests, the reference migration,
 the CI workflow that passes and any answers to the defence go only in the
 gitignored `solution/` folder next to this file, never in this plan, the lab
 README or a PR body. Once the lab is built, the lasting facts move to
@@ -426,7 +429,9 @@ Steps (decision 4, details verified in the prototype):
    (`orgId`, `projectId`; the starter's `.gitignore` already lists `.vercel`), three
    repository secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`,
    `VERCEL_PROJECT_ID_LAB_17` (the suffix because the repository has one
-   project per lab; Vercel's guide suggests this naming for monorepos).
+   project per lab; the FAQ of Vercel's guide names per-project secrets
+   this way, e.g. `VERCEL_PROJECT_ID_APP`, for several projects in one
+   repository).
 3. **The workflow** `.github/workflows/lab-17.yml` in the repository root:
    - `on: push` (branch `main`) and `pull_request`, both with
      `paths: ['lab-17/**', 'package-lock.json', '.github/workflows/lab-17.yml']`.
@@ -443,11 +448,17 @@ Steps (decision 4, details verified in the prototype):
 VERCEL_PROJECT_ID` from the secrets and `--token` from the secret.
      The handout shows the job layout and the Vercel commands, with links to
      the two docs pages. Writing the YAML is the student's work.
-4. **Show that CI stops a broken change.** A branch that breaks one test →
-   a pull request → the `check` job is red and `deploy` doesn't run. Fix it,
-   check is green, merge. On `main` both jobs run, and the production
-   address shows the change.
-5. **Badge.** The workflow's status badge in `lab-17/README.md`.
+4. **Branch and badge.** A branch `ci-red`, then the workflow's status
+   badge in `lab-17/README.md`, committed in that branch. Changed in the
+   handout on 2026-12-07: a pull request with only a break and its fix has
+   a net-zero diff; for `push` GitHub builds the changed-file list from a
+   two-dot diff of the old and new head of `main`, so `paths` matches
+   nothing and the workflow doesn't run after the merge. The badge makes
+   `lab-17/README.md` a real change.
+5. **Show that CI stops a broken change.** In the same branch, break one
+   tested behaviour → a pull request → the `check` job is red and `deploy`
+   doesn't run. Fix it, check is green, merge. On `main` both jobs run, and
+   Vercel gets a new production deployment.
 
 Done when: the Actions tab has a red `check` on the pull request and a green
 `check` + `deploy` on `main`, the Vercel project's latest production
